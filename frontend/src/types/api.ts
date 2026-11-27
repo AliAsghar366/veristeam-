@@ -1,13 +1,13 @@
 /** API shapes (VS-BE-001 / docs/INTEGRATION.md). Money is a decimal string; *_base_units are exact integer strings. */
 export type AgentStatus = "pending" | "active" | "suspended" | "inactive";
-export type TaskStatus = "requested" | "accepted" | "in_progress" | "submitted" | "verified" | "settled" | "rejected" | "disputed" | "refunded" | "resolved" | "expired";
-export type EscrowStatus = "CREATED" | "FUNDED" | "TASK_IN_PROGRESS" | "AWAITING_VERIFICATION" | "VERIFIED" | "SETTLEMENT_AUTHORIZED" | "RELEASED" | "REJECTED" | "DISPUTED" | "RESOLUTION" | "REFUNDED";
-export type StreamStatus = "active" | "limit_reached" | "stopped";
+export type TaskStatus = "cancelled" | "requested" | "accepted" | "in_progress" | "submitted" | "verified" | "settled" | "rejected" | "disputed" | "refunded" | "resolved" | "expired";
+export type EscrowStatus = "CREATED" | "FUNDED" | "TASK_IN_PROGRESS" | "AWAITING_VERIFICATION" | "VERIFIED" | "SETTLEMENT_AUTHORIZED" | "RELEASED" | "REJECTED" | "DISPUTED" | "RESOLUTION" | "REFUNDED" | "CANCELLED";
+export type StreamStatus = "active" | "paused" | "limit_reached" | "stopped";
 export type VerificationStatus = "pending" | "verified" | "rejected" | "expired" | "disputed";
 export type TxStatus = "submitted" | "pending" | "confirmed" | "failed";
 
 export interface Page<T> { items: T[]; total: number; limit: number; offset: number }
-export interface User { id: string; email: string; role: "developer" | "admin"; created_at: string }
+export interface User { id: string; email: string; role: "developer" | "admin"; created_at: string; muted_notifications?: string[] }
 export interface Token { access_token: string; expires_in: number; user: User }
 export interface Wallet { id: string; address: string; chain_id: number; verified_at: string | null }
 export interface WalletChallenge { challenge_id: string; address: string; chain_id: number; nonce: string; message: string; expires_at: string }
@@ -35,12 +35,13 @@ export interface TransactionRequest { to: string; data: string; value: string; c
 export interface Tx {
   id: string; escrow_id: string | null; resource_type: string | null; resource_id: string | null; transaction_hash: string | null;
   chain_id: number; transaction_type: string; amount: string | null; status: TxStatus; error: string | null; block_number: number | null; created_at: string;
+  sender: string | null; receiver: string | null; token: string;
 }
 export interface EscrowAction { escrow: Escrow; transaction: Tx | null; transaction_request: TransactionRequest | null }
 export interface Stream {
   id: string; escrow_id: string; payer_agent_id: string; provider_agent_id: string; currency: string; unit: string; rate: string;
   unit_prices: Record<string, string>; authorized_limit: string; consumed_amount: string; settled_amount: string; remaining_amount: string;
-  unsettled_amount: string; settlement_nonce: number; status: StreamStatus; version: number; started_at: string; stopped_at: string | null;
+  unsettled_amount: string; settlement_nonce: number; status: StreamStatus; version: number; started_at: string; stopped_at: string | null; expires_at: string | null;
 }
 export interface Verification {
   id: string; task_id: string; execution_id: string; method: string; status: VerificationStatus; artifact_hash: string | null;
@@ -57,3 +58,9 @@ export interface Overview {
 }
 export interface Meta { chain_mode: "mock" | "web3"; chain_id: number; chain_name: string; explorer_tx_url: string; contracts: Record<string, string>; currency: string }
 export interface RealtimeEvent { event_id: string; type: string; resource_id: string; timestamp: string; status: string | null; sequence: number; data: Record<string, unknown> }
+
+export interface LedgerEntry { id: string; stream_id: string; event_type: "usage" | "settlement" | "adjustment"; amount: string; quantity: string | null; resource: string | null; idempotency_key: string; meta: Record<string, unknown>; created_at: string }
+export interface AppNotification { id: string; type: string; title: string; resource_id: string; status: string | null; data: Record<string, unknown>; read: boolean; created_at: string }
+export interface AuditEntry { id: string; actor_id: string | null; action: string; resource_type: string; resource_id: string | null; meta: Record<string, unknown>; created_at: string }
+export interface Webhook { id: string; url: string; events: string[]; active: boolean; created_at: string; secret?: string | null }
+export interface WebhookDelivery { id: string; event_id: string; event_type: string; status_code: number | null; attempts: number; success: boolean; error: string | null; created_at: string }

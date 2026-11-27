@@ -46,7 +46,7 @@ describe("contract interaction layer", () => {
 });
 
 describe("chart data", () => {
-  const tx = (o: Partial<Tx>): Tx => ({ id: "t", escrow_id: null, resource_type: null, resource_id: null, transaction_hash: null, chain_id: 1, transaction_type: "escrow_release", amount: "1000000000000000000", status: "confirmed", error: null, block_number: 1, created_at: "2026-11-27T10:00:00Z", ...o });
+  const tx = (o: Partial<Tx>): Tx => ({ id: "t", escrow_id: null, resource_type: null, resource_id: null, transaction_hash: null, chain_id: 1, transaction_type: "escrow_release", amount: "1000000000000000000", status: "confirmed", error: null, block_number: 1, created_at: "2026-11-27T10:00:00Z", sender: null, receiver: null, token: "ETH", ...o });
   it("sums only confirmed settlement transactions per day", () => {
     const d = volumeByDay([tx({}), tx({ amount: "500000000000000000" }), tx({ status: "pending" }), tx({ transaction_type: "escrow_fund" }), tx({ created_at: "2026-11-28T10:00:00Z" })]);
     expect(d).toEqual([{ day: "11-27", eth: 1.5 }, { day: "11-28", eth: 1 }]);

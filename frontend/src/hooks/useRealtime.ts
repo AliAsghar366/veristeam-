@@ -8,10 +8,10 @@ import { useActivity } from "@/stores/activity";
 import type { RealtimeEvent } from "@/types/api";
 
 const INVALIDATE: Record<string, string[]> = {
-  "agent.status_changed": ["agents", "overview"],
+  "agent.status_changed": ["agents", "overview", "notifications"],
   "stream.started": ["streams", "overview"], "stream.updated": ["streams", "overview"], "stream.stopped": ["streams", "overview"],
-  "escrow.created": ["escrows", "overview", "tasks"], "escrow.released": ["escrows", "overview", "tasks", "streams"], "escrow.refunded": ["escrows", "overview", "tasks"],
-  "verification.completed": ["verifications", "tasks", "escrows", "overview"],
+  "escrow.created": ["escrows", "overview", "tasks", "notifications"], "escrow.released": ["escrows", "overview", "tasks", "streams", "notifications", "audit"], "escrow.refunded": ["escrows", "overview", "tasks", "notifications"],
+  "verification.completed": ["verifications", "tasks", "escrows", "overview", "notifications", "audit"],
   "transaction.confirmed": ["transactions", "escrows", "streams", "tasks", "overview"], "transaction.failed": ["transactions"],
 };
 const LABEL: Record<string, string> = {

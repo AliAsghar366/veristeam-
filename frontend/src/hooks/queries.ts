@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { agentService, analyticsService, escrowService, metaService, streamService, taskService, txService, verificationService, authService } from "@/services";
+import { accountService, agentService, analyticsService, escrowService, metaService, streamService, taskService, txService, verificationService, authService } from "@/services";
 
 export const useOverview = () => useQuery({ queryKey: ["overview"], queryFn: analyticsService.overview });
 export const useMyAgents = () => useQuery({ queryKey: ["agents", "mine"], queryFn: () => agentService.list({ mine: true }) });
@@ -14,3 +14,7 @@ export const useTransactions = (escrowId?: string) => useQuery({ queryKey: ["tra
 export const useVerification = (id: string | null) => useQuery({ queryKey: ["verifications", id], queryFn: () => verificationService.get(id!), enabled: !!id });
 export const useMeta = () => useQuery({ queryKey: ["meta"], queryFn: metaService.get, staleTime: 5 * 60_000 });
 export const useWallets = () => useQuery({ queryKey: ["wallets"], queryFn: authService.wallets });
+export const useNotifications = () => useQuery({ queryKey: ["notifications"], queryFn: accountService.notifications, refetchInterval: 60_000 });
+export const useAudit = (type?: string, id?: string, enabled = true) => useQuery({ queryKey: ["audit", type ?? "mine", id ?? ""], queryFn: () => accountService.audit(type, id), enabled });
+export const useLedger = (id: string | null) => useQuery({ queryKey: ["streams", id, "ledger"], queryFn: () => streamService.ledger(id!), enabled: !!id });
+export const useWebhooks = () => useQuery({ queryKey: ["webhooks"], queryFn: accountService.webhooks });

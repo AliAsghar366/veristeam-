@@ -7,7 +7,11 @@ import type { LucideIcon } from "lucide-react";
 import { AgentNetwork } from "@/components/3d/AgentNetwork";
 import { VolumeChart } from "@/components/charts/VolumeChart";
 import { Amount, Card, QueryBoundary, Skeleton, StatusBadge } from "@/components/ui";
-import { useMyAgents, useOverview, useStreams, useTasks, useTransactions } from "@/hooks/queries";
+import { useBalance } from "wagmi";
+import { useAudit, useMeta, useMyAgents, useOverview, useStreams, useTasks, useTransactions } from "@/hooks/queries";
+import { useWallet } from "@/hooks/useWallet";
+import { TxLink } from "@/components/payments/TxLink";
+import { netKind } from "@/lib/network";
 import { useActivity } from "@/stores/activity";
 import { timeAgo } from "@/lib/utils";
 import type { Agent, Task } from "@/types/api";
@@ -55,11 +59,16 @@ export default function Dashboard() {
   const events = useActivity.useEvents();
   const connected = useActivity.useConnected();
   const [q, setQ] = useState("");
+  const wallet = useWallet();
+  const meta = useMeta();
+  const audit = useAudit();
+  const simulated = netKind(meta.data) === "simulated";
+  const bal = useBalance({ address: wallet.address, query: { enabled: !!wallet.address && !simulated } });
 
   const nodes = useMemo(() => {
     const active = new Set((streams.data?.items ?? []).filter((s) => s.status === "active").flatMap((s) => [s.payer_agent_id, s.provider_agent_id]));
     const disputed = new Set((tasks.data?.items ?? []).filter((t) => t.status === "disputed").flatMap((t) => [t.payer_agent_id, t.provider_agent_id]));
-    return (agents.data?.items ?? []).map((a) => ({ id: a.id, name: a.name, status: a.status, active: active.has(a.id), disputed: disputed.has(a.id) }));
+    return (agents.data?.items ?? []).map((a) => ({ id: a.id, name: a.name, status: a.status, category: a.category, active: active.has(a.id), disputed: disputed.has(a.id) }));
   }, [agents.data, streams.data, tasks.data]);
 
   const o = overview.data;
@@ -132,6 +141,33 @@ export default function Dashboard() {
         <Card>
           <div className="flex items-center justify-between"><h2 className="font-display font-semibold">Payment Flow</h2><span className="flex items-center gap-1.5 rounded-full bg-success/15 px-2.5 py-0.5 text-xs text-success"><Radio className="h-3 w-3" aria-hidden />Live</span></div>
           <PaymentFlow task={tasks.data?.items[0]} agents={agents.data?.items ?? []} />
+        </Card>
+      </section>
+
+
+      <section className="grid gap-5 lg:grid-cols-3" aria-label="Wallet, verification and security">
+        <Card>
+          <h2 className="mb-3 font-display font-semibold">Recent transactions</h2>
+          <QueryBoundary q={txs} isEmpty={(d) => d.items.length === 0} empty={<p className="py-6 text-center text-sm text-muted">No transactions yet.</p>}>
+            {(d) => <ul className="grid gap-2" data-testid="recent-transactions">{d.items.slice(0, 5).map((t) => (
+              <li key={t.id} className="glass-input flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"><span className="min-w-0"><span className="block truncate">{t.transaction_type}</span><TxLink hash={t.transaction_hash} /></span><StatusBadge status={t.status} /></li>))}</ul>}
+          </QueryBoundary>
+        </Card>
+        <Card>
+          <h2 className="mb-3 font-display font-semibold">Wallet and verification</h2>
+          <dl className="grid gap-3 text-sm">
+            <div className="flex justify-between gap-3"><dt className="text-muted">Wallet balance</dt><dd className="num font-semibold" data-testid="wallet-balance">{!wallet.isConnected ? "connect a wallet" : simulated ? "n/a (simulated chain)" : bal.isLoading ? "..." : bal.data ? `${(Number(bal.data.value) / 1e18).toFixed(4)} ${bal.data.symbol}` : "unavailable"}</dd></div>
+            <div className="hairline" />
+            <div className="flex justify-between"><dt className="text-muted">Pending verification</dt><dd className="num font-semibold text-amber-300" data-testid="pending-verification">{o ? (o.escrows.by_status.AWAITING_VERIFICATION ?? 0) : "-"}</dd></div>
+            <div className="flex justify-between"><dt className="text-muted">Awaiting settlement</dt><dd className="num font-semibold">{o ? (o.escrows.by_status.SETTLEMENT_AUTHORIZED ?? 0) : "-"}</dd></div>
+          </dl>
+        </Card>
+        <Card>
+          <div className="mb-3 flex items-center justify-between"><h2 className="font-display font-semibold">Security events</h2><ShieldCheck className="h-4 w-4 text-cyan" aria-hidden /></div>
+          <QueryBoundary q={audit} isEmpty={(d) => d.items.length === 0} empty={<p className="py-6 text-center text-sm text-muted">No events yet.</p>}>
+            {(d) => <ul className="grid gap-2" data-testid="security-events">{d.items.filter((a) => /^(user|wallet|agent\.rotate|webhook)/.test(a.action)).slice(0, 5).map((a) => (
+              <li key={a.id} className="glass-input flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-xs"><span className="font-mono">{a.action}</span><span className="text-muted">{timeAgo(a.created_at)}</span></li>))}</ul>}
+          </QueryBoundary>
         </Card>
       </section>
 

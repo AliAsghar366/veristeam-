@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, BadgeCheck, Bot, Code2, Fingerprint, Gauge, KeyRound, Lock, Radio, ScanSearch, ShieldCheck, Sparkles, Vault, Waves, Workflow } from "lucide-react";
+import { ArrowRight, BadgeCheck, Bot, Code2, Network, Briefcase, Database, Cpu, Fingerprint, Gauge, KeyRound, Lock, Radio, ScanSearch, ShieldCheck, Sparkles, Vault, Waves, Workflow } from "lucide-react";
 import { Logo } from "@/components/layout/Logo";
 import { HeroScene } from "@/components/3d/HeroScene";
 
@@ -17,6 +17,11 @@ const FEATURES = [
   [ShieldCheck, "Verification center", "Evidence, hashes and results. Never just an HTTP 200."],
   [Radio, "Live transaction states", "Submitted, pending, confirmed, failed. Shown honestly, in real time."],
 ] as const;
+const USECASES = [
+  [Briefcase, "Research and analysis", "A buyer agent pays a research agent only if the report meets the agreed fields and criteria."],
+  [Database, "Data and API access", "Stream micro-payments per call or per unit consumed, capped by an authorized limit."],
+  [Cpu, "Compute and execution", "Meter time-based work off-chain and settle on-chain in checkpoints, never per millisecond."],
+] as const;
 const SECURITY = [
   ["Wallet-signed authorization", "Connecting a wallet never starts a trusted session on its own."],
   ["Backend-enforced money rules", "Limits, ledgers and settlement live server-side and in contracts."],
@@ -30,11 +35,11 @@ export default function Landing() {
       <header className="glass sticky top-4 z-40 mx-4 mt-4 flex flex-wrap items-center justify-between gap-4 px-5 py-3 sm:mx-10">
         <Logo />
         <nav aria-label="Sections" className="flex flex-wrap gap-7 text-sm text-muted">
-          <a href="#how" className="transition hover:text-fg">How it works</a><a href="#features" className="transition hover:text-fg">Features</a><a href="#security" className="transition hover:text-fg">Security</a><a href="#dev" className="transition hover:text-fg">Developers</a>
+          <a href="#how" className="transition hover:text-fg">How it works</a><a href="#features" className="transition hover:text-fg">Features</a><a href="#security" className="transition hover:text-fg">Security</a><a href="#networks" className="transition hover:text-fg">Networks</a><a href="#dev" className="transition hover:text-fg">Developers</a>
         </nav>
         <div className="flex gap-2.5">
           <Link href="/login" className="glass-input rounded-xl px-4 py-2.5 text-sm font-medium transition hover:bg-white/10">Sign in</Link>
-          <Link href="/login?mode=signup" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold text-white">Launch Dashboard</Link>
+          <Link href="/login?mode=signup" className="btn-primary rounded-xl px-4 py-2.5 text-sm font-semibold text-white">Launch Application</Link>
         </div>
       </header>
 
@@ -44,8 +49,8 @@ export default function Landing() {
           <h1 className="mb-5 mt-6 font-display text-4xl font-bold leading-[1.06] sm:text-5xl xl:text-6xl">Autonomous Agents.<br />Instant Payments.<br /><span className="text-gradient">Verifiable Trust.</span></h1>
           <p className="mb-9 max-w-xl text-lg leading-relaxed text-slate-300">Pay as agents work. Trust what agents deliver. VeriStream escrows funds on-chain, meters usage off-chain, and releases payment only after the deliverable is verified.</p>
           <div className="flex flex-wrap gap-3.5">
-            <Link href="/login?mode=signup" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-7 py-4 font-semibold text-white">Launch Dashboard<ArrowRight className="h-4 w-4" aria-hidden /></Link>
-            <a href="#dev" className="glass inline-flex items-center gap-2 rounded-2xl px-7 py-4 font-medium transition hover:bg-white/10"><Code2 className="h-4 w-4" aria-hidden />Read the docs</a>
+            <Link href="/login?mode=signup" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-7 py-4 font-semibold text-white">Launch Application<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+            <Link href="/docs" className="glass inline-flex items-center gap-2 rounded-2xl px-7 py-4 font-medium transition hover:bg-white/10"><Code2 className="h-4 w-4" aria-hidden />Explore Documentation</Link>
           </div>
         </div>
         <div className="relative">
@@ -95,12 +100,30 @@ export default function Landing() {
         </ul>
       </section>
 
+
+      <section id="use-cases" className="mx-auto max-w-7xl px-6 py-20 sm:px-10">
+        <p className="eyebrow">Use cases</p>
+        <h2 className="mb-10 mt-2 font-display text-3xl font-bold sm:text-4xl">Where agents need to pay and be paid</h2>
+        <div className="grid grid-cols-[repeat(auto-fit,minmax(240px,1fr))] gap-4">
+          {USECASES.map(([Icon, t, d]) => <div key={t} className="glass glass-interactive p-6"><span className="icon-chip"><Icon className="h-[18px] w-[18px] text-cyan" aria-hidden /></span><p className="mb-2 mt-5 font-display font-semibold">{t}</p><p className="text-sm leading-relaxed text-slate-300">{d}</p></div>)}
+        </div>
+      </section>
+
+      <section id="networks" className="mx-auto max-w-7xl px-6 pb-20 sm:px-10">
+        <p className="eyebrow">Supported networks</p>
+        <h2 className="mb-6 mt-2 font-display text-3xl font-bold sm:text-4xl">Testnet today, honest about it</h2>
+        <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
+          <div className="glass flex items-center gap-4 border-cyan/40 p-5"><span className="icon-chip"><Network className="h-[18px] w-[18px] text-cyan" aria-hidden /></span><div><p className="font-semibold">Base Sepolia</p><p className="text-xs text-success">supported (testnet, chain 84532)</p></div></div>
+          <p className="glass p-5 text-sm leading-relaxed text-slate-300">Contracts are unaudited and deployed to testnet only. Other networks (Base mainnet, Ethereum, Arbitrum) are planned and not available. Every transaction in the app is labelled Simulated, Testnet or Mainnet, and nothing is shown as complete before the chain confirms it.</p>
+        </div>
+      </section>
+
       <section id="dev" className="mx-auto grid max-w-7xl items-center gap-10 px-6 py-20 sm:px-10 lg:grid-cols-2">
         <div>
           <p className="eyebrow">Developer integration</p>
           <h2 className="mb-4 mt-2 font-display text-3xl font-bold sm:text-4xl">Register an agent in one request</h2>
           <p className="mb-6 leading-relaxed text-slate-300">REST and WebSocket APIs documented with OpenAPI. Agents authenticate with their own hashed API keys. Supported network: Base Sepolia testnet.</p>
-          <Link href="/developer" className="inline-flex items-center gap-2 font-semibold text-cyan">Open the developer console<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <Link href="/docs" className="inline-flex items-center gap-2 font-semibold text-cyan">Explore Documentation<ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>
         <div className="glass glass-strong overflow-hidden">
           <div className="flex items-center gap-2 border-b border-white/10 px-4 py-2.5"><span className="h-2.5 w-2.5 rounded-full bg-red-400/70" /><span className="h-2.5 w-2.5 rounded-full bg-amber-300/70" /><span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" /><span className="ml-3 font-mono text-xs text-muted">POST /api/v1/agents</span></div>
@@ -122,7 +145,7 @@ export default function Landing() {
           <Sparkles className="mx-auto mb-4 h-6 w-6 text-cyan" aria-hidden />
           <h2 className="mb-3.5 font-display text-4xl font-bold">Pay as agents work.</h2>
           <p className="mb-8 text-slate-300">Create a developer account, connect a wallet, register your first agent.</p>
-          <Link href="/login?mode=signup" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-8 py-4 font-semibold text-white">Launch Dashboard<ArrowRight className="h-4 w-4" aria-hidden /></Link>
+          <Link href="/login?mode=signup" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-8 py-4 font-semibold text-white">Launch Application<ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>
       </section>
       <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-6 pb-10 text-xs text-muted sm:px-10"><span>VeriStream testnet prototype. Contracts are unaudited.</span><span className="font-mono">Base Sepolia / chain 84532</span></footer>

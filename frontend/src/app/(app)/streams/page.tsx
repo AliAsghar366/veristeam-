@@ -3,19 +3,19 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Amount, Button, Card, DataTable, EmptyState, Field, Input, Modal, Mono, PageHeader, QueryBoundary, Select, StatusBadge } from "@/components/ui";
-import { useEscrows, useStreams } from "@/hooks/queries";
+import { useEscrows, useLedger, useStreams } from "@/hooks/queries";
 import { useAction } from "@/hooks/useAction";
 import { streamSchema } from "@/schemas/forms";
 import { streamService } from "@/services";
 import { timeAgo } from "@/lib/utils";
 import type { Stream } from "@/types/api";
 
-type SF = { escrow: string; limit: string; rate: string; unit: string };
+type SF = { escrow: string; limit: string; rate: string; unit: string; duration: number };
 
 function CreateStream({ open, onClose }: { open: boolean; onClose: () => void }) {
   const escrows = useEscrows();
-  const { register, handleSubmit, formState: { errors } } = useForm<SF>({ resolver: zodResolver(streamSchema), defaultValues: { unit: "second" } });
-  const create = useAction((v: SF) => streamService.create({ escrow_id: v.escrow, authorized_limit: v.limit, rate: v.rate, unit: v.unit }), { success: "Stream started", onSuccess: onClose });
+  const { register, handleSubmit, formState: { errors } } = useForm<SF>({ resolver: zodResolver(streamSchema) as never, defaultValues: { unit: "second", duration: 0 } as never });
+  const create = useAction((v: SF) => streamService.create({ escrow_id: v.escrow, authorized_limit: v.limit, rate: v.rate, unit: v.unit, duration_seconds: Number(v.duration) || undefined }), { success: "Stream started", onSuccess: onClose });
   const eligible = (escrows.data?.items ?? []).filter((e) => e.payment_mode === "stream" && ["FUNDED", "TASK_IN_PROGRESS", "AWAITING_VERIFICATION"].includes(e.status));
   return (
     <Modal open={open} onClose={onClose} title="Start payment stream">
@@ -28,6 +28,12 @@ function CreateStream({ open, onClose }: { open: boolean; onClose: () => void })
           <Field id="rate" label="Rate (ETH per unit)" error={errors.rate?.message}><Input id="rate" inputMode="decimal" {...register("rate")} /></Field>
           <Field id="unit" label="Unit" error={errors.unit?.message}><Input id="unit" {...register("unit")} /></Field>
         </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field id="token" label="Token" hint="ETH is the only supported token."><Select id="token" disabled defaultValue="ETH"><option value="ETH">ETH</option></Select></Field>
+          <Field id="duration" label="Duration cap" error={errors.duration?.message}>
+            <Select id="duration" {...register("duration")}><option value={0}>No time cap</option><option value={3600}>1 hour</option><option value={86400}>24 hours</option><option value={604800}>7 days</option></Select>
+          </Field>
+        </div>
         <Button type="submit" loading={create.isPending}>Start stream</Button>
       </form>
     </Modal>
@@ -39,6 +45,9 @@ function StreamDetail({ s, onClose }: { s: Stream; onClose: () => void }) {
   const usage = useAction(() => streamService.usage(s.id, qty), { success: "Usage recorded (off-chain)" });
   const settle = useAction(() => streamService.settle(s.id), { success: "Settlement checkpoint submitted" });
   const stop = useAction(() => streamService.stop(s.id), { success: "Stream stopped" });
+  const pause = useAction(() => streamService.pause(s.id), { success: "Stream paused" });
+  const resume = useAction(() => streamService.resume(s.id), { success: "Stream resumed" });
+  const ledger = useLedger(s.id);
   const pct = Math.min(100, (Number(s.consumed_amount) / Number(s.authorized_limit)) * 100 || 0);
   return (
     <Modal open onClose={onClose} title={`Stream ${s.id.slice(0, 14)}…`} wide>
@@ -56,12 +65,24 @@ function StreamDetail({ s, onClose }: { s: Stream; onClose: () => void }) {
             <div className="flex justify-between"><dt className="text-muted">Checkpoints</dt><dd className="num">{s.settlement_nonce}</dd></div></dl></Card>
       </div>
       <div className="mt-5 flex flex-wrap items-end gap-3">
+        {s.status === "active" && <Button variant="secondary" loading={pause.isPending} onClick={() => pause.mutate()}>Pause</Button>}
+        {s.status === "paused" && <Button variant="secondary" loading={resume.isPending} onClick={() => resume.mutate()}>Resume</Button>}
         {s.status !== "stopped" && <>
           <Field id="qty" label={`Report usage (${s.unit}s)`}><Input id="qty" className="w-32" inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} /></Field>
           <Button variant="secondary" loading={usage.isPending} onClick={() => usage.mutate()}>Record usage</Button>
           <Button loading={settle.isPending} onClick={() => settle.mutate()}>Settle on-chain</Button>
           <Button variant="danger" loading={stop.isPending} onClick={() => stop.mutate()}>Stop stream</Button></>}
       </div>
+      <div className="mt-6">
+        <h3 className="mb-2 font-display text-sm font-semibold">Accrual and settlement history</h3>
+        <div className="max-h-56 overflow-y-auto" data-testid="ledger">
+          <table className="w-full text-xs" aria-label="Stream ledger"><thead><tr className="text-left text-muted"><th className="py-1.5 font-medium">Type</th><th className="font-medium">Amount (ETH)</th><th className="font-medium">Detail</th><th className="text-right font-medium">When</th></tr></thead>
+            <tbody className="[&>tr]:border-t [&>tr]:border-white/10">{(ledger.data?.items ?? []).map((e) => (
+              <tr key={e.id}><td className="py-1.5"><span className={e.event_type === "settlement" ? "text-cyan" : "text-violet-300"}>{e.event_type === "settlement" ? "on-chain settlement" : e.event_type === "usage" ? "off-chain usage" : e.event_type}</span></td><td className="num">{e.amount}</td><td className="font-mono text-muted">{e.quantity ? `${e.quantity} ${s.unit}` : e.resource ?? ""}</td><td className="text-right text-muted">{timeAgo(e.created_at)}</td></tr>))}
+              {(ledger.data?.items ?? []).length === 0 && <tr><td colSpan={4} className="py-4 text-center text-muted">No entries yet.</td></tr>}</tbody></table>
+        </div>
+      </div>
+      {s.expires_at && <p className="mt-3 text-xs text-muted">Duration cap: usage is rejected after {s.expires_at}.</p>}
     </Modal>
   );
 }

@@ -6,6 +6,7 @@ from typing import Any
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
+from sqlalchemy.exc import DataError
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 
@@ -62,6 +63,11 @@ def install_error_handlers(app: FastAPI) -> None:
             {"loc": list(e.get("loc", [])), "msg": e.get("msg"), "type": e.get("type")} for e in exc.errors()
         ]
         return JSONResponse(_body("validation_error", "Request validation failed", details), status_code=422)
+
+    @app.exception_handler(DataError)
+    async def _data_error(_: Request, exc: DataError):
+        # e.g. NUL bytes or out-of-range values that the database refuses: the client sent bad input, not a server fault
+        return JSONResponse(_body("invalid_input", "Request contains a value the system cannot store", None), status_code=422)
 
     @app.exception_handler(StarletteHTTPException)
     async def _http(_: Request, exc: StarletteHTTPException):

@@ -14,6 +14,15 @@ services:
       JWT_SECRET: dev-only-jwt-secret-dev-only-jwt-secret
     depends_on: {db: {condition: service_healthy}}
     ports: ["8000:8000"]
+  web:
+    build:
+      context: ./frontend
+      args: {NEXT_PUBLIC_API_URL: http://localhost:8000}
+    ports: ["3000:3000"]
+    depends_on: [api]
+  redis:
+    image: redis:7
+    profiles: ["scale"]   # optional: set REDIS_URL=redis://redis:6379/0 on api replicas for shared rate limiting
   listener:   # blockchain event sync + reconciliation (only needed with CHAIN_MODE=web3)
     build: .
     command: python -m app.workers.listener

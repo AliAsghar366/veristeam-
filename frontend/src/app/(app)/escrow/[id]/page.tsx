@@ -1,5 +1,7 @@
 "use client";
 import { use, useState } from "react";
+import { StatusVisual } from "@/components/3d/StatusVisual";
+import { AuditTrail, NetBadge } from "@/components/ui/extra";
 import { Lifecycle } from "@/components/escrow/Lifecycle";
 import { TxLink } from "@/components/payments/TxLink";
 import { Amount, Button, Card, Field, Input, Modal, Mono, PageHeader, QueryBoundary, StatusBadge, Textarea } from "@/components/ui";
@@ -10,6 +12,21 @@ import { escrowService, taskService } from "@/services";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/stores/session";
 import { EXPLORER_ADDR } from "@/lib/env";
+
+const VAULT: Record<string, { tone: "neutral" | "pending" | "good" | "bad" | "info" | "special"; locked: boolean; held: boolean; label: string }> = {
+  CREATED: { tone: "neutral", locked: false, held: false, label: "awaiting deposit" },
+  FUNDED: { tone: "info", locked: true, held: true, label: "funds locked" },
+  TASK_IN_PROGRESS: { tone: "info", locked: true, held: true, label: "funds locked, work in progress" },
+  AWAITING_VERIFICATION: { tone: "pending", locked: true, held: true, label: "funds locked, awaiting verification" },
+  VERIFIED: { tone: "good", locked: true, held: true, label: "verified, settlement pending" },
+  SETTLEMENT_AUTHORIZED: { tone: "good", locked: false, held: true, label: "release authorized" },
+  RELEASED: { tone: "good", locked: false, held: false, label: "released to provider" },
+  REJECTED: { tone: "bad", locked: true, held: true, label: "rejected, funds still locked" },
+  DISPUTED: { tone: "bad", locked: true, held: true, label: "disputed, funds frozen" },
+  RESOLUTION: { tone: "special", locked: false, held: false, label: "dispute resolved" },
+  REFUNDED: { tone: "pending", locked: false, held: false, label: "refunded to payer" },
+  CANCELLED: { tone: "neutral", locked: false, held: false, label: "cancelled, nothing was held" },
+};
 
 export default function EscrowDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
@@ -26,6 +43,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
 
   const doFund = useAction(() => fund(escrow.data!), { success: "Funding submitted" });
   const release = useAction(() => escrowService.release(id), { success: "Release requested" });
+  const cancel = useAction(() => escrowService.cancel(id), { success: "Escrow cancelled" });
   const refund = useAction(() => escrowService.refund(id), { success: "Refund requested" });
   const openDispute = useAction(() => escrowService.dispute(id, reason), { success: "Dispute opened", onSuccess: () => setDispute(false) });
   const doResolve = useAction(() => escrowService.resolve(id, share), { success: "Dispute resolved", onSuccess: () => setResolve(false) });
@@ -39,7 +57,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
         const admin = user?.role === "admin";
         return (
           <>
-            <PageHeader title={e.id} subtitle={`Task ${e.task_id}`} actions={<StatusBadge status={e.status} />} />
+            <PageHeader title={e.id} subtitle={`Task ${e.task_id}`} actions={<><NetBadge /><StatusBadge status={e.status} /></>} />
             <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[["Deposit", e.deposit_amount], ["Released", e.released_amount], ["Refunded", e.refunded_amount]].map(([l, v]) => <Card key={l} className="panel"><p className="text-xs text-muted">{l}</p><p className="num mt-2 text-xl font-bold"><Amount value={v} currency={e.currency} /></p></Card>)}
               <Card><p className="text-xs text-muted">Mode</p><p className="mt-2 text-xl font-bold">{e.payment_mode}</p></Card>
@@ -47,9 +65,15 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
             <div className="mb-5 flex flex-wrap gap-3" data-testid="escrow-actions">
               {payer && e.status === "CREATED" && <Button loading={doFund.isPending} onClick={() => doFund.mutate()}>Fund escrow</Button>}
               {payer && (e.status === "SETTLEMENT_AUTHORIZED" || (e.status === "AWAITING_VERIFICATION" && t && !t.verification_required)) && <Button loading={release.isPending} onClick={() => release.mutate()}>{e.status === "AWAITING_VERIFICATION" ? "Approve & release" : "Release payment"}</Button>}
+              {payer && e.status === "CREATED" && <Button variant="secondary" loading={cancel.isPending} onClick={() => cancel.mutate()}>Cancel escrow</Button>}
               {payer && ["FUNDED", "TASK_IN_PROGRESS", "AWAITING_VERIFICATION", "REJECTED"].includes(e.status) && <Button variant="secondary" loading={refund.isPending} onClick={() => refund.mutate()}>Request refund</Button>}
               {(payer || provider) && ["TASK_IN_PROGRESS", "AWAITING_VERIFICATION", "REJECTED"].includes(e.status) && <Button variant="danger" onClick={() => setDispute(true)}>Open dispute</Button>}
               {admin && e.status === "DISPUTED" && <Button variant="secondary" onClick={() => setResolve(true)}>Resolve dispute</Button>}
+            </div>
+
+            <div className="mb-5 grid gap-5 lg:grid-cols-[260px_1fr]">
+              <Card><StatusVisual variant="vault" tone={VAULT[e.status].tone} locked={VAULT[e.status].locked} held={VAULT[e.status].held} label={VAULT[e.status].label} /></Card>
+              <Card><AuditTrail type="escrow" id={e.id} title="Audit trail" /></Card>
             </div>
             <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
               <Card><h2 className="mb-4 font-semibold">Lifecycle</h2><Lifecycle status={e.status} /></Card>

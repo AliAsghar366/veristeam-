@@ -47,6 +47,9 @@ def error_codes() -> None:
              "## Generic", "", "| code | HTTP |", "|---|---|"] + [f"| `{k}` | {v} |" for k, v in http.items()]
     lines += ["", "## Domain codes", "", "| code | raised in |", "|---|---|"] + [f"| `{c}` | {', '.join(sorted(fs))} |" for c, fs in sorted(codes.items())]
     (OUT / "error-codes.md").write_text("\n".join(lines) + "\n")
+    fe = ROOT / "frontend" / "src" / "lib"
+    if fe.exists():
+        (fe / "error-codes.json").write_text(__import__("json").dumps(sorted(set(codes) | set(http)), indent=1) + "\n")
 
 
 def data_models() -> None:

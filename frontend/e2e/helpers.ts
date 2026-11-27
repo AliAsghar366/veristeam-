@@ -75,3 +75,37 @@ export async function registerAgent(page: Page, v: { name: string; category: str
   await expect(page.getByRole("link", { name: v.name })).toBeVisible();
   return apiKey;
 }
+
+export type Party = Awaited<ReturnType<typeof newWalletUser>>;
+
+/** Alice (payer) and Bob (provider), both registered with wallets and one agent each. */
+export async function setupPair(browser: Browser, tag: string, opts: { providerCategory?: string; price?: string } = {}) {
+  const id = uniq();
+  const bob = await newWalletUser(browser), alice = await newWalletUser(browser);
+  await signUp(bob.page, `b-${tag}-${id}@example.com`); await connectWallet(bob.page);
+  const providerName = `prov-${tag}-${id}`;
+  await registerAgent(bob.page, { name: providerName, category: opts.providerCategory ?? `svc${id}`, price: opts.price ?? "0.01" });
+  await signUp(alice.page, `a-${tag}-${id}@example.com`); await connectWallet(alice.page);
+  const payerName = `pay-${tag}-${id}`;
+  await registerAgent(alice.page, { name: payerName, category: "buyer", price: "0.001" });
+  return { id, alice, bob, providerName, payerName };
+}
+
+export async function requestService(alice: Party, providerName: string, payerName: string, over: { budget?: string; mode?: "fixed" | "stream"; fields?: string } = {}) {
+  await alice.page.goto(`/marketplace?q=${providerName}`);
+  await alice.page.getByRole("button", { name: "Request service" }).click();
+  const dlg = alice.page.getByRole("dialog");
+  await dlg.getByLabel("Pay with agent").selectOption({ label: payerName });
+  if (over.budget) await dlg.getByLabel("Maximum budget (ETH)").fill(over.budget);
+  if (over.mode) await dlg.getByLabel("Payment").selectOption(over.mode);
+  if (over.fields) await dlg.getByLabel("Deliverable: required JSON fields").fill(over.fields);
+  await dlg.getByRole("checkbox").check();
+  await dlg.getByRole("button", { name: "Create request" }).click();
+  await expect(alice.page).toHaveURL(/\/tasks/);
+}
+
+export async function accept(bob: Party) {
+  await bob.page.goto("/tasks");
+  await bob.page.getByRole("button", { name: "Accept" }).first().click();
+  await expect(bob.page.getByTestId("task-row").first()).toContainText("accepted");
+}

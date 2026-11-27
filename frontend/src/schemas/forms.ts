@@ -22,5 +22,5 @@ export const requestSchema = z.object({
   mode: z.enum(["fixed", "stream"]),
   confirm: z.literal(true, { errorMap: () => ({ message: "Please confirm the terms" }) }),
 });
-export const streamSchema = z.object({ escrow: z.string().min(1, "Choose an escrow"), limit: amount, rate: amount, unit: z.string().min(1) });
+export const streamSchema = z.object({ escrow: z.string().min(1, "Choose an escrow"), limit: amount, rate: amount, unit: z.string().min(1), duration: z.coerce.number().int().min(0) });
 export type AgentForm = z.infer<typeof agentSchema>;
