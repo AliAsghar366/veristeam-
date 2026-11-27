@@ -15,9 +15,9 @@ Changes to anything below must be agreed with the frontend owner and mirrored in
 | Resource | Values |
 |---|---|
 | agent | `pending` `active` `suspended` `inactive` |
-| task | `requested` `accepted` `in_progress` `submitted` `verified` `settled` `rejected` `disputed` `refunded` `resolved` `expired` |
-| escrow | `CREATED` `FUNDED` `TASK_IN_PROGRESS` `AWAITING_VERIFICATION` `VERIFIED` `SETTLEMENT_AUTHORIZED` `RELEASED` `REJECTED` `DISPUTED` `RESOLUTION` `REFUNDED` |
-| stream | `active` `limit_reached` `stopped` |
+| task | `requested` `accepted` `in_progress` `submitted` `verified` `settled` `rejected` `disputed` `refunded` `resolved` `expired` `cancelled` |
+| escrow | `CREATED` `FUNDED` `TASK_IN_PROGRESS` `AWAITING_VERIFICATION` `VERIFIED` `SETTLEMENT_AUTHORIZED` `RELEASED` `REJECTED` `DISPUTED` `RESOLUTION` `REFUNDED` `CANCELLED` |
+| stream | `active` `paused` `limit_reached` `stopped` |
 | verification | `pending` `verified` `rejected` `expired` `disputed` |
 | transaction | `submitted` `pending` `confirmed` `failed` |
 
@@ -57,3 +57,12 @@ watch `transaction.confirmed`.
 Users only receive events for resources they participate in (admins receive all). `escrow.released` also fires with
 `data.resolution=true` when an admin-resolved dispute pays out; `data` carries ids and base-unit amounts, never secrets.
 Funding has no dedicated event: use `transaction.confirmed` (`data.escrow_status`).
+
+
+## Added for VS-MASTER-001
+* `POST /escrows/{id}/cancel` (unfunded escrows only), `POST /streams/{id}/pause|resume`, stream `duration_seconds` / `expires_at`.
+* `GET /notifications`, `POST /notifications/read`, `PATCH /auth/me {muted_notifications}`, `POST /auth/password`.
+* `GET /audit-logs[?resource_type&resource_id]` (own security events, or the trail of a resource you participate in).
+* Webhooks: `GET|POST /webhooks`, `DELETE /webhooks/{id}`, `GET /webhooks/{id}/deliveries`, `POST /webhooks/{id}/test`.
+* Transactions now include `sender`, `receiver`, `token`.
+Generated, always-current contracts live in `/shared` (api-spec.yaml, status-enums.md, error-codes.md, event-contracts.md, data-models.md): `python scripts/generate_shared.py`.

@@ -23,7 +23,7 @@ migrations/             Alembic (verified on PostgreSQL 16)
 tests/                  unit · API · failure paths · chain sync · real contracts on an in-process EVM · concurrency
 frontend/               Next.js app (VS-FE-001), vitest + Playwright e2e against this backend
 shared/                 generated integration contracts (api-spec.yaml, status-enums, error-codes, event-contracts, data-models)
-docs/                   INTEGRATION.md
+documentation/          full documentation set (PRD, architecture, security, QA report, deployment, guides)
 ```
 
 ## Quick start (dev, simulated chain)

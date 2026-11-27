@@ -10,7 +10,7 @@ export function Lifecycle({ status }: { status: EscrowStatus }) {
     <div>
       <ol className="grid gap-3" aria-label="Escrow lifecycle">
         {ORDER.map((s, i) => {
-          const state = idx === -1 ? (status === "CANCELLED" ? "todo" : i <= 3 ? "done" : "todo") : i < idx ? "done" : i === idx ? "current" : "todo";
+          const state = idx === -1 ? (status === "CANCELLED" ? "todo" : i <= 3 ? "done" : "todo") : i < idx || status === "RELEASED" ? "done" : i === idx ? "current" : "todo";
           return (
             <li key={s} aria-current={state === "current" ? "step" : undefined} className="flex items-center gap-3 text-sm">
               <span className={cn("h-5 w-5 shrink-0 rounded-full border-2", state === "done" && "border-success bg-success", state === "current" && "border-cyan bg-cyan/30", state === "todo" && "border-border")} />
