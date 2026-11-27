@@ -17,10 +17,10 @@ export default function EscrowPage() {
           return (
             <>
               <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
-                <Card className="panel"><p className="text-xs text-muted">Active contracts</p><p className="num mt-2 text-2xl font-bold" data-testid="active-contracts">{live.length}</p></Card>
-                <Card className="panel"><p className="text-xs text-muted">Pending verification</p><p className="num mt-2 text-2xl font-bold text-warning">{pending}</p></Card>
-                <Card className="panel"><p className="text-xs text-muted">Released</p><p className="num mt-2 text-2xl font-bold text-success">{sum((e) => Number(e.released_amount)).toString()} <span className="text-sm text-muted">ETH</span></p></Card>
-                <Card className="panel"><p className="text-xs text-muted">Refunded</p><p className="num mt-2 text-2xl font-bold text-warning">{sum((e) => Number(e.refunded_amount)).toString()} <span className="text-sm text-muted">ETH</span></p></Card>
+                <Card><p className="text-xs text-muted">Active contracts</p><p className="num mt-2 text-2xl font-bold" data-testid="active-contracts">{live.length}</p></Card>
+                <Card><p className="text-xs text-muted">Pending verification</p><p className="num mt-2 text-2xl font-bold text-warning">{pending}</p></Card>
+                <Card><p className="text-xs text-muted">Released</p><p className="num mt-2 text-2xl font-bold text-success">{sum((e) => Number(e.released_amount)).toString()} <span className="text-sm text-muted">ETH</span></p></Card>
+                <Card><p className="text-xs text-muted">Refunded</p><p className="num mt-2 text-2xl font-bold text-warning">{sum((e) => Number(e.refunded_amount)).toString()} <span className="text-sm text-muted">ETH</span></p></Card>
               </div>
               <DataTable label="Escrows" head={["Escrow", "Payer", "Payee", "Deposit", "Released", "Refunded", "Status"]}>
                 {d.items.map((e) => (

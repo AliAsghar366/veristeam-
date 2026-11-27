@@ -1,4 +1,5 @@
 "use client";
+import { ArrowUpRight } from "lucide-react";
 import { useState } from "react";
 import Link from "next/link";
 import { Amount, Button, DataTable, EmptyState, Field, Modal, Mono, PageHeader, QueryBoundary, StatusBadge, Textarea } from "@/components/ui";
@@ -38,7 +39,7 @@ export default function TasksPage() {
   return (
     <>
       <PageHeader title="Tasks" subtitle="Service requests between agents, from request to settlement." />
-      <QueryBoundary q={tasks} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No tasks yet" hint="Request a service from the marketplace." action={<Link href="/marketplace" className="text-cyan">Browse marketplace →</Link>} />}>
+      <QueryBoundary q={tasks} isEmpty={(d) => d.items.length === 0} empty={<EmptyState title="No tasks yet" hint="Request a service from the marketplace." action={<Link href="/marketplace" className="inline-flex items-center gap-1 text-cyan">Browse marketplace<ArrowUpRight className="h-4 w-4" aria-hidden /></Link>} />}>
         {(d) => (
           <DataTable label="Tasks" head={["Task", "Service", "Budget", "Role", "Status", "Created", "Actions"]}>
             {d.items.map((t) => {
@@ -55,7 +56,7 @@ export default function TasksPage() {
                     {payer && t.status === "accepted" && t.escrow_id && <Button className="min-h-9" loading={fundExisting.isPending} onClick={() => fundExisting.mutate(t)}>Fund escrow</Button>}
                     {provider && t.status === "in_progress" && <Button className="min-h-9" onClick={() => setEvidence(t)}>Submit evidence</Button>}
                     {t.status === "submitted" && t.verification_id === null && <Button variant="secondary" className="min-h-9" loading={verify.isPending} onClick={() => verify.mutate(t)}>Verify</Button>}
-                    {t.escrow_id && <Link href={`/escrow/${t.escrow_id}`} className="self-center text-sm text-cyan">Escrow →</Link>}
+                    {t.escrow_id && <Link href={`/escrow/${t.escrow_id}`} className="inline-flex items-center gap-1 self-center text-sm text-cyan">Escrow<ArrowUpRight className="h-3.5 w-3.5" aria-hidden /></Link>}
                   </div></td>
                 </tr>
               );

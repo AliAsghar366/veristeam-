@@ -29,14 +29,14 @@ export default function AgentDetail({ params }: { params: Promise<{ id: string }
               actions={mine ? <><Button variant="secondary" loading={toggle.isPending} onClick={() => toggle.mutate(a)} disabled={a.status === "suspended"}>{a.status === "active" ? "Deactivate" : "Activate"}</Button>
                 <Button variant="secondary" loading={rotate.isPending} onClick={() => { if (confirm("Rotate the API key? The old key stops working immediately.")) rotate.mutate(a); }}>Rotate API key</Button></> : undefined} />
             <div className="grid gap-5 lg:grid-cols-2">
-              <Card className="panel"><h2 className="mb-3 font-semibold">Identity</h2>
+              <Card><h2 className="mb-3 font-semibold">Identity</h2>
                 <dl className="grid grid-cols-[120px_1fr] gap-3 text-sm">
                   <dt className="text-muted">ID</dt><dd><Mono>{a.id}</Mono></dd><dt className="text-muted">Status</dt><dd><StatusBadge status={a.status} /></dd>
                   <dt className="text-muted">Wallet</dt><dd><Mono>{a.wallet_address}</Mono></dd><dt className="text-muted">Category</dt><dd>{a.category}</dd>
                   <dt className="text-muted">Endpoint</dt><dd className="break-all">{a.endpoint ?? "—"}</dd><dt className="text-muted">Pricing</dt><dd className="num">{a.pricing_model.type === "fixed" ? `${a.pricing_model.fixed_price} ETH fixed` : a.pricing_model.type === "time" ? `${a.pricing_model.rate} ETH / ${a.pricing_model.unit}` : "per resource"}</dd>
                   <dt className="text-muted">Reputation</dt><dd className="text-muted">n/a (not in this release)</dd>
                 </dl></Card>
-              <Card className="panel"><h2 className="mb-3 font-semibold">Spending permissions</h2>
+              <Card><h2 className="mb-3 font-semibold">Spending permissions</h2>
                 {mine ? <dl className="grid grid-cols-[150px_1fr] gap-3 text-sm"><dt className="text-muted">Max per task</dt><dd className="num">{a.spending_permissions?.max_per_task ? `${a.spending_permissions.max_per_task} ETH` : "No limit"}</dd>
                   <dt className="text-muted">Allowed categories</dt><dd>{a.spending_permissions?.allowed_categories?.join(", ") || "Any"}</dd><dt className="text-muted">API key</dt><dd><Mono>{a.api_key_prefix ?? "—"}…</Mono></dd></dl>
                   : <p className="text-sm text-muted">Permissions are visible to the owner only.</p>}</Card>

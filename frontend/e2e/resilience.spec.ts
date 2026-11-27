@@ -64,7 +64,7 @@ test("3D network has a static fallback when WebGL is unavailable, and renders 3D
   const a = await newWalletUser(browser, { noWebgl: true });
   await signUp(a.page, `g-${uniq()}@example.com`);
   await expect(a.page.getByTestId("network-fallback")).toBeVisible();
-  await expect(a.page.getByRole("link", { name: "Start Streaming →" })).toBeVisible(); // dashboard still fully usable
+  await expect(a.page.getByRole("link", { name: "Start streaming" })).toBeVisible(); // dashboard still fully usable
   await a.ctx.close();
   const b = await newWalletUser(browser);
   await signUp(b.page, `g3-${uniq()}@example.com`);

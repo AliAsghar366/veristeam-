@@ -1,4 +1,5 @@
 "use client";
+import { CheckCircle2 } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { agentSchema, type AgentForm } from "@/schemas/forms";
@@ -35,7 +36,7 @@ export function RegisterAgent({ open, onClose, onCreated }: { open: boolean; onC
           <Button loading={verifying} onClick={async () => { setVerifying(true); try { await verify(); toast({ tone: "success", title: "Wallet verified" }); } catch (e) { toast({ tone: "error", title: "Verification failed", detail: e instanceof Error ? e.message : String(e) }); } finally { setVerifying(false); } }}>Sign &amp; verify wallet</Button></div>
       ) : (
         <form onSubmit={handleSubmit((v) => create.mutate(v))} className="grid gap-4" noValidate>
-          <p className="font-mono text-xs text-success">✓ wallet {w.address} verified</p>
+          <p className="flex items-center gap-2 font-mono text-xs text-success"><CheckCircle2 className="h-4 w-4" aria-hidden />wallet {w.address} verified</p>
           <Field id="name" label="Name" error={errors.name?.message}><Input id="name" {...register("name")} /></Field>
           <Field id="category" label="Service category" error={errors.category?.message} hint="e.g. research, data, compute"><Input id="category" {...register("category")} /></Field>
           <Field id="description" label="Description" error={errors.description?.message}><Textarea id="description" rows={2} {...register("description")} /></Field>

@@ -8,7 +8,7 @@ export function ApiKeyReveal({ apiKey, agentName, onClose }: { apiKey: string | 
   return (
     <Modal open={!!apiKey} onClose={onClose} title={`API key for ${agentName}`}>
       <p className="mb-3 text-sm text-warning">Copy this key now. It is shown once and only a hash is stored.</p>
-      <code data-testid="api-key" className="block break-all rounded-xl border border-border bg-bg p-3 font-mono text-xs">{apiKey}</code>
+      <code data-testid="api-key" className="block break-all glass-input rounded-xl p-3 font-mono text-xs">{apiKey}</code>
       <div className="mt-4 flex gap-3">
         <Button variant="secondary" onClick={async () => { await navigator.clipboard?.writeText(apiKey ?? ""); setCopied(true); }}>{copied ? "Copied" : "Copy"}</Button>
         <Button onClick={onClose}>I stored it</Button>

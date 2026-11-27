@@ -38,7 +38,7 @@ function RequestModal({ provider, onClose }: { provider: Agent | null; onClose: 
   return (
     <Modal open onClose={onClose} title={`Request service from ${provider.name}`} wide>
       <form onSubmit={handleSubmit((v) => create.mutate(v))} className="grid gap-4" noValidate>
-        <div className="grid gap-3 rounded-xl border border-border bg-bg/50 p-3 text-sm sm:grid-cols-3">
+        <div className="grid gap-3 glass-input rounded-xl p-3 text-sm sm:grid-cols-3">
           <div><p className="text-xs text-muted">Provider</p><p className="font-medium">{provider.name}</p></div>
           <div><p className="text-xs text-muted">Estimated price</p><p className="num font-medium"><Amount value={price(provider).v} /> {price(provider).unit}</p></div>
           <div><p className="text-xs text-muted">Maximum authorized spending</p><p className="num font-medium"><Amount value={budget || "0"} /></p></div>

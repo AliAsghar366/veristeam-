@@ -28,6 +28,8 @@ Browser: Playwright's Chromium (`CHROMIUM_PATH` overrides the executable).
 * With a real chain the payer's wallet signs the escrow deposit (`transaction_request` from the API); with the simulated chain the backend stands in for the wallet.
 * Every dashboard figure comes from the API; empty/loading/error states are implemented everywhere.
 * Transactions are shown as submitted → pending → confirmed / failed; stream pages separate **off-chain accounting** from **on-chain settlement**.
-* 3D is procedural (no GLB assets yet: the asset pipeline hooks into `public/models`), renders only while visible, respects
-  `prefers-reduced-motion`, and falls back to a static list without WebGL.
+* Visual system: glassmorphism (translucent blurred surfaces, gradient hairline borders, ambient aurora backdrop, film grain) defined as tokens/classes in `src/styles/globals.css`; Inter / Sora / JetBrains Mono; lucide icons; no emoji anywhere.
+* 3D: glass transmission crystal lit by a Poly Haven HDRI, a glTF robot mascot and glass agent nodes. Renders only while visible, respects
+  `prefers-reduced-motion`, falls back to a static list / SVG without WebGL, and honours `prefers-reduced-transparency`.
+* Third-party assets (HDRI, GLB, photos, fonts, icons) and their licenses are listed in `public/ATTRIBUTION.md`.
 * Not in this release (the backend has no API for them): webhook configuration, request logs, agent reputation. The UI says so instead of faking data.

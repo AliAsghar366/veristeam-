@@ -1,76 +1,103 @@
 "use client";
 import { Canvas, useFrame } from "@react-three/fiber";
-import { Html, OrbitControls } from "@react-three/drei";
-import { useMemo, useRef, useState } from "react";
+import { ContactShadows, Environment, Float, Html, MeshTransmissionMaterial, OrbitControls, useAnimations, useGLTF } from "@react-three/drei";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import type { NetNode } from "./types";
 
-const COLOR: Record<string, string> = { active: "#2563EB", pending: "#F59E0B", suspended: "#EF4444", inactive: "#64748B" };
+const COLOR: Record<string, string> = { active: "#6366F1", pending: "#F59E0B", suspended: "#EF4444", inactive: "#64748B" };
 
-function Core() {
-  const ref = useRef<THREE.Group>(null);
-  useFrame((_, d) => { if (ref.current) ref.current.rotation.y += d * 0.5; });
+function Crystal() {
+  const ref = useRef<THREE.Mesh>(null);
+  useFrame((_, d) => { if (ref.current) ref.current.rotation.y += d * 0.35; });
   return (
-    <group position={[0, 0.3, 0]}>
-      <group ref={ref}>
-        <mesh><icosahedronGeometry args={[0.95, 0]} /><meshStandardMaterial color="#312E81" emissive="#6366F1" emissiveIntensity={0.55} transparent opacity={0.55} roughness={0.15} metalness={0.4} /></mesh>
-        <mesh><icosahedronGeometry args={[1.0, 0]} /><meshBasicMaterial color="#A5B4FC" wireframe transparent opacity={0.6} /></mesh>
-        <mesh><octahedronGeometry args={[0.38]} /><meshStandardMaterial color="#22D3EE" emissive="#22D3EE" emissiveIntensity={1} /></mesh>
-      </group>
-      {[1.7, 2.2, 2.7].map((r, i) => (
-        <mesh key={r} position={[0, -1.25 - i * 0.07, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[r, 0.025, 8, 64]} /><meshBasicMaterial color={i === 1 ? "#8B5CF6" : "#2563EB"} transparent opacity={0.8 - i * 0.2} /></mesh>
+    <Float speed={1.6} rotationIntensity={0.25} floatIntensity={0.6}>
+      <mesh ref={ref} position={[0, 0.55, 0]}>
+        <icosahedronGeometry args={[1.05, 0]} />
+        <MeshTransmissionMaterial backside samples={4} resolution={384} thickness={0.7} chromaticAberration={0.35} anisotropicBlur={0.2}
+          distortion={0.25} distortionScale={0.4} temporalDistortion={0.1} roughness={0.05} color="#DDE3FF" attenuationColor="#818CF8" attenuationDistance={1.6} ior={1.4} background={new THREE.Color("#4F46E5")} />
+      </mesh>
+      <mesh position={[0, 0.55, 0]}><octahedronGeometry args={[0.32]} /><meshStandardMaterial color="#22D3EE" emissive="#22D3EE" emissiveIntensity={1.6} /></mesh>
+    </Float>
+  );
+}
+
+function Podium() {
+  return (
+    <group position={[0, -0.95, 0]}>
+      <mesh><cylinderGeometry args={[1.5, 1.75, 0.22, 64]} /><meshPhysicalMaterial color="#0A0F2C" emissive="#312E81" emissiveIntensity={0.25} metalness={0.9} roughness={0.35} clearcoat={1} clearcoatRoughness={0.2} envMapIntensity={0.3} /></mesh>
+      {[1.95, 2.45, 3.0].map((r, i) => (
+        <mesh key={r} position={[0, 0.02 - i * 0.02, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[r, 0.018, 8, 96]} /><meshBasicMaterial color={i === 1 ? "#A78BFA" : "#38BDF8"} transparent opacity={0.75 - i * 0.2} /></mesh>
       ))}
-      <mesh position={[0, -1.4, 0]}><cylinderGeometry args={[1.6, 1.9, 0.2, 48]} /><meshStandardMaterial color="#0B1020" emissive="#2563EB" emissiveIntensity={0.25} /></mesh>
     </group>
   );
+}
+
+function Robot({ position }: { position: [number, number, number] }) {
+  const group = useRef<THREE.Group>(null);
+  const { scene, animations } = useGLTF("/models/robot.glb");
+  const { actions } = useAnimations(animations, group);
+  useEffect(() => {
+    const a = actions["Idle"] ?? actions["Standing"];
+    a?.reset().fadeIn(0.4).play();
+    const t = setInterval(() => { actions["Wave"]?.reset().setLoop(THREE.LoopOnce, 1).play(); }, 6000);
+    return () => { clearInterval(t); a?.fadeOut(0.2); };
+  }, [actions]);
+  return <group ref={group} position={position} scale={0.34} rotation={[0, -0.6, 0]}><primitive object={scene} /></group>;
 }
 
 function Particle({ to, color }: { to: THREE.Vector3; color: string }) {
   const ref = useRef<THREE.Mesh>(null);
   const t = useRef(Math.random());
-  useFrame((_, d) => {
-    t.current = (t.current + d * 0.45) % 1;
-    ref.current?.position.set(to.x * t.current, to.y * t.current, to.z * t.current);
-  });
-  return <mesh ref={ref}><sphereGeometry args={[0.07, 12, 12]} /><meshBasicMaterial color={color} /></mesh>;
+  useFrame((_, d) => { t.current = (t.current + d * 0.4) % 1; ref.current?.position.set(to.x * t.current, to.y * t.current + 0.55 * (1 - t.current), to.z * t.current); });
+  return <mesh ref={ref}><sphereGeometry args={[0.06, 12, 12]} /><meshBasicMaterial color={color} /></mesh>;
 }
 
 function AgentNode({ node, pos, onSelect }: { node: NetNode; pos: THREE.Vector3; onSelect: (id: string) => void }) {
   const [hover, setHover] = useState(false);
   const color = node.disputed ? "#EF4444" : COLOR[node.status] ?? "#64748B";
-  const line = useMemo(() => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), pos]), [pos]);
+  const line = useMemo(() => new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0.55, 0), pos]), [pos]);
   return (
     <group>
-      <line>
-        <primitive object={line} attach="geometry" />
-        <lineBasicMaterial color={node.active ? "#22D3EE" : "#263449"} transparent opacity={node.active ? 0.9 : 0.6} />
-      </line>
-      {node.active && <><Particle to={pos} color="#22D3EE" /><Particle to={pos} color="#8B5CF6" /></>}
-      <mesh position={pos} scale={hover ? 1.35 : 1} onPointerOver={() => setHover(true)} onPointerOut={() => setHover(false)} onClick={() => onSelect(node.id)}>
-        <sphereGeometry args={[0.28, 24, 24]} />
-        <meshStandardMaterial color={color} emissive={color} emissiveIntensity={hover || node.active ? 0.9 : 0.3} />
-      </mesh>
+      <line><primitive object={line} attach="geometry" /><lineBasicMaterial color={node.active ? "#67E8F9" : "#475569"} transparent opacity={node.active ? 0.95 : 0.5} /></line>
+      {node.active && <><Particle to={pos} color="#67E8F9" /><Particle to={pos} color="#C4B5FD" /></>}
+      <Float speed={2} floatIntensity={0.4}>
+        <mesh position={pos} scale={hover ? 1.3 : 1} onPointerOver={() => setHover(true)} onPointerOut={() => setHover(false)} onClick={() => onSelect(node.id)}>
+          <sphereGeometry args={[0.3, 32, 32]} />
+          <MeshTransmissionMaterial samples={3} resolution={256} thickness={0.4} roughness={0.08} chromaticAberration={0.2} color={color} attenuationColor={color} attenuationDistance={0.8} background={new THREE.Color("#312E81")} />
+        </mesh>
+      </Float>
       {hover && (
-        <Html position={pos.clone().add(new THREE.Vector3(0, 0.55, 0))} center distanceFactor={9}>
-          <div className="glass whitespace-nowrap rounded-lg px-3 py-2 text-xs"><b>{node.name}</b><br /><span className="font-mono text-muted">{node.status}{node.active ? " · streaming" : ""}</span></div>
+        <Html position={pos.clone().add(new THREE.Vector3(0, 0.7, 0))} center distanceFactor={9}>
+          <div className="glass glass-strong whitespace-nowrap rounded-xl px-3 py-2 text-xs"><b className="font-semibold">{node.name}</b><br /><span className="font-mono text-muted">{node.status}{node.active ? " / streaming" : ""}</span></div>
         </Html>
       )}
     </group>
   );
 }
 
-export default function NetworkScene({ nodes, onSelect, reducedMotion }: { nodes: NetNode[]; onSelect: (id: string) => void; reducedMotion: boolean }) {
+export default function NetworkScene({ nodes, onSelect, reducedMotion, showRobot = true }: { nodes: NetNode[]; onSelect: (id: string) => void; reducedMotion: boolean; showRobot?: boolean }) {
   const positions = useMemo(() => nodes.map((_, i) => {
-    const a = (i / Math.max(nodes.length, 1)) * Math.PI * 2;
-    const r = 3 + (i % 3) * 0.5;
-    return new THREE.Vector3(Math.cos(a) * r, Math.sin(i * 1.7) * 1.2, Math.sin(a) * r);
+    const a = (i / Math.max(nodes.length, 1)) * Math.PI * 2 + 0.4;
+    const r = 2.5 + (i % 3) * 0.35;
+    return new THREE.Vector3(Math.cos(a) * r, 0.2 + Math.sin(i * 1.7) * 0.9, Math.sin(a) * r * 0.75);
   }), [nodes]);
   return (
-    <Canvas camera={{ position: [0, 1.8, 6.2], fov: 50 }} dpr={[1, 1.75]} gl={{ antialias: true, powerPreference: "high-performance" }} aria-label="3D agent network">
-      <ambientLight intensity={0.5} /><pointLight position={[5, 6, 5]} intensity={40} color="#22D3EE" />
-      <Core />
-      {nodes.map((n, i) => <AgentNode key={n.id} node={n} pos={positions[i]} onSelect={onSelect} />)}
-      <OrbitControls enablePan={false} enableZoom={false} autoRotate={!reducedMotion} autoRotateSpeed={0.6} />
+    <Canvas camera={{ position: [0, 1.9, 8.4], fov: 42 }} dpr={[1, 1.5]} gl={{ antialias: true, alpha: true, powerPreference: "high-performance" }} aria-label="3D agent network">
+      <ambientLight intensity={0.35} />
+      <pointLight position={[4, 5, 4]} intensity={60} color="#67E8F9" />
+      <pointLight position={[-5, 2, -3]} intensity={50} color="#A78BFA" />
+      <Suspense fallback={null}>
+        <Environment files="/textures/studio.hdr" environmentIntensity={1.5} />
+        <Crystal />
+        <Podium />
+        {showRobot && <Robot position={[1.45, -0.85, 1.6]} />}
+        {nodes.map((n, i) => <AgentNode key={n.id} node={n} pos={positions[i]} onSelect={onSelect} />)}
+        <ContactShadows position={[0, -1.2, 0]} opacity={0.5} scale={9} blur={2.6} far={3} color="#1E1B4B" />
+      </Suspense>
+      <OrbitControls enablePan={false} enableZoom={false} minPolarAngle={Math.PI / 3} maxPolarAngle={Math.PI / 2.1} autoRotate={!reducedMotion} autoRotateSpeed={0.5} />
     </Canvas>
   );
 }
+
+useGLTF.preload("/models/robot.glb");

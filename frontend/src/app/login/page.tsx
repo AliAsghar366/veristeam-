@@ -32,7 +32,7 @@ function LoginForm() {
     <div className="grid min-h-screen place-items-center px-4">
       <div className="w-full max-w-md">
         <div className="mb-8 flex justify-center"><Logo /></div>
-        <Card className="panel p-8">
+        <Card className="p-8">
           <h1 className="text-xl font-bold">{mode === "signup" ? "Create developer account" : "Sign in"}</h1>
           <p className="mb-6 mt-1 text-sm text-muted">Wallet connection is separate: you will link and verify a wallet after signing in.</p>
           <form onSubmit={submit} className="grid gap-4" noValidate>

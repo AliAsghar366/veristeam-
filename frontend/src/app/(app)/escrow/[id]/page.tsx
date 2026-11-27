@@ -42,7 +42,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
             <PageHeader title={e.id} subtitle={`Task ${e.task_id}`} actions={<StatusBadge status={e.status} />} />
             <div className="mb-5 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {[["Deposit", e.deposit_amount], ["Released", e.released_amount], ["Refunded", e.refunded_amount]].map(([l, v]) => <Card key={l} className="panel"><p className="text-xs text-muted">{l}</p><p className="num mt-2 text-xl font-bold"><Amount value={v} currency={e.currency} /></p></Card>)}
-              <Card className="panel"><p className="text-xs text-muted">Mode</p><p className="mt-2 text-xl font-bold">{e.payment_mode}</p></Card>
+              <Card><p className="text-xs text-muted">Mode</p><p className="mt-2 text-xl font-bold">{e.payment_mode}</p></Card>
             </div>
             <div className="mb-5 flex flex-wrap gap-3" data-testid="escrow-actions">
               {payer && e.status === "CREATED" && <Button loading={doFund.isPending} onClick={() => doFund.mutate()}>Fund escrow</Button>}
@@ -52,18 +52,18 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
               {admin && e.status === "DISPUTED" && <Button variant="secondary" onClick={() => setResolve(true)}>Resolve dispute</Button>}
             </div>
             <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
-              <Card className="panel"><h2 className="mb-4 font-semibold">Lifecycle</h2><Lifecycle status={e.status} /></Card>
+              <Card><h2 className="mb-4 font-semibold">Lifecycle</h2><Lifecycle status={e.status} /></Card>
               <div className="grid gap-5">
-                <Card className="panel"><h2 className="mb-3 font-semibold">Parties &amp; contract</h2>
+                <Card><h2 className="mb-3 font-semibold">Parties &amp; contract</h2>
                   <dl className="grid grid-cols-[100px_1fr] gap-3 text-sm">
                     <dt className="text-muted">Payer</dt><dd><Mono>{e.payer_wallet}</Mono></dd><dt className="text-muted">Provider</dt><dd><Mono>{e.provider_wallet}</Mono></dd>
                     <dt className="text-muted">Contract</dt><dd><a className="text-cyan" target="_blank" rel="noopener noreferrer" href={`${EXPLORER_ADDR}${e.contract_address}`}><Mono>{e.contract_address}</Mono></a></dd>
                     <dt className="text-muted">Chain</dt><dd className="font-mono text-xs">{e.chain_id}</dd><dt className="text-muted">Deadline</dt><dd className="text-sm">{e.deadline}</dd>
                   </dl></Card>
-                <Card className="panel"><h2 className="mb-3 font-semibold">Transactions &amp; settlement history</h2>
-                  <p className="mb-3 text-xs text-muted">Submitted ≠ confirmed. Balances change only after on-chain confirmation.</p>
+                <Card><h2 className="mb-3 font-semibold">Transactions &amp; settlement history</h2>
+                  <p className="mb-3 text-xs text-muted">Submitted is not the same as confirmed. Balances change only after on-chain confirmation.</p>
                   <ul className="grid gap-2">{(txs.data?.items ?? []).map((x) => (
-                    <li key={x.id} className="flex items-center justify-between gap-3 rounded-xl border border-border px-3 py-2 text-xs" data-testid="escrow-tx">
+                    <li key={x.id} className="flex items-center justify-between gap-3 glass-input rounded-xl px-3 py-2 text-xs" data-testid="escrow-tx">
                       <span>{x.transaction_type}<br /><TxLink hash={x.transaction_hash} /></span><StatusBadge status={x.status} /></li>))}
                     {txs.data?.items.length === 0 && <li className="text-sm text-muted">No transactions yet.</li>}</ul></Card>
               </div>

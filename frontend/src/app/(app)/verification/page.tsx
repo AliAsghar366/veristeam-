@@ -1,4 +1,5 @@
 "use client";
+import { CheckCircle2, XCircle } from "lucide-react";
 import { useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { DataTable, EmptyState, Modal, Mono, PageHeader, QueryBoundary, StatusBadge } from "@/components/ui";
@@ -37,7 +38,7 @@ export default function VerificationPage() {
             <div className="mb-4 flex items-center gap-3"><StatusBadge status={sel.status} /><Mono>{sel.id}</Mono></div>
             <p className="mb-3 text-xs text-muted">Artifact hash: <Mono>{sel.artifact_hash ?? "—"}</Mono></p>
             <ul className="grid gap-2">{(sel.result.checks ?? []).map((c) => (
-              <li key={c.name} className="flex gap-3 rounded-xl border border-border px-3 py-2 text-sm"><span className={c.passed ? "text-success" : "text-danger"} aria-label={c.passed ? "passed" : "failed"}>{c.passed ? "✓" : "✗"}</span><div><p className="font-medium">{c.name}</p><p className="text-xs text-muted">{c.detail}</p></div></li>
+              <li key={c.name} className="glass-input flex gap-3 rounded-xl px-3 py-2 text-sm">{c.passed ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-success" aria-label="passed" /> : <XCircle className="mt-0.5 h-4 w-4 shrink-0 text-danger" aria-label="failed" />}<div><p className="font-medium">{c.name}</p><p className="text-xs text-muted">{c.detail}</p></div></li>
             ))}</ul>
           </div>
         )}

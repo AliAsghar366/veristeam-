@@ -44,7 +44,7 @@ test("full agent-to-agent payment lifecycle through the UI against the real back
   await expect(aRow).toContainText("accepted");
   await aRow.getByRole("button", { name: "Create & fund escrow" }).click();
   await expect(aRow).toContainText("in_progress");
-  await aRow.getByRole("link", { name: "Escrow →" }).click();
+  await aRow.getByRole("link", { name: "Escrow", exact: true }).click();
   await expect(alice.page.getByTestId("status-badge").first()).toHaveText("TASK_IN_PROGRESS");
   await expect(alice.page.getByText("0.01").first()).toBeVisible();
 
@@ -100,7 +100,7 @@ test("rejected deliverable withholds payment and the refund/dispute states are h
   await bob.page.getByRole("button", { name: "Accept" }).click();
   await alice.page.reload();
   await alice.page.getByRole("button", { name: "Create & fund escrow" }).click();
-  await alice.page.getByRole("link", { name: "Escrow →" }).click();
+  await alice.page.getByTestId("task-row").first().getByRole("link", { name: "Escrow", exact: true }).click();
 
   await bob.page.reload();
   await bob.page.getByRole("button", { name: "Submit evidence" }).first().click();
