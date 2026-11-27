@@ -4,6 +4,7 @@ test = "test"
 script = "script"
 out = "out"
 libs = ["lib"]
+remappings = ["forge-std/=lib/forge-std/src/"]
 solc_version = "0.8.24"
 evm_version = "paris"
 optimizer = true

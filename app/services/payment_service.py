@@ -14,6 +14,8 @@ from app.blockchain.client import get_chain_client
 from app.core.errors import Conflict, Forbidden, NotFound, Unprocessable
 from app.core.permissions import Principal
 from app.models.entities import Agent, Escrow, PaymentLedger, PaymentStream, Task, Transaction
+from datetime import timedelta
+
 from app.models.enums import (
     WS_STREAM_STARTED, WS_STREAM_STOPPED, WS_STREAM_UPDATED, EscrowStatus, LedgerEventType, PaymentMode, StreamStatus, TxStatus,
 )
@@ -106,6 +108,7 @@ def create_stream(db: Session, principal: Principal, data: StreamCreate) -> Paym
     s = PaymentStream(
         id=new_id("strm"), escrow_id=esc.id, payer_agent_id=payer.id, provider_agent_id=provider.id, unit=data.unit,
         rate=rate, unit_prices=prices, authorized_limit=limit, currency=cur, status=StreamStatus.active.value,
+        expires_at=(utcnow() + timedelta(seconds=data.duration_seconds)) if data.duration_seconds else None,
     )
     s.onchain_id = to_bytes32_hex(s.id)
     db.add(s)
@@ -151,6 +154,10 @@ def record_usage(db: Session, principal: Principal, stream_id: str, usage: Usage
 
     if s.status == StreamStatus.stopped.value:
         raise Conflict("Stream is stopped", code="stream_stopped")
+    if s.status == StreamStatus.paused.value:
+        raise Conflict("Stream is paused; resume it before reporting usage", code="stream_paused")
+    if s.expires_at and utcnow() > s.expires_at:
+        raise Conflict("The stream's authorized duration has elapsed", code="stream_expired")
     esc = get_escrow(db, s.escrow_id)
     if esc.status not in _ACTIVE_ESCROW:
         raise Conflict(f"Escrow is {esc.status}; usage can no longer be accrued", code="invalid_escrow_state")
@@ -279,3 +286,42 @@ def add_adjustment(db: Session, principal: Principal, stream_id: str, amount: in
     db.flush()
     audit(db, principal.user_id, "stream.adjustment", "stream", s.id, amount=str(amount), reason=reason)
     return entry
+
+
+def pause_stream(db: Session, principal: Principal, stream_id: str) -> PaymentStream:
+    """Pause metering (off-chain state only: nothing about the on-chain authorization changes)."""
+    s = get_stream(db, stream_id, for_update=True)
+    _require_participant(db, principal, s)
+    if s.status == StreamStatus.paused.value:
+        return s
+    if s.status != StreamStatus.active.value:
+        raise Conflict(f"Only active streams can be paused (stream is {s.status})", code="invalid_stream_state")
+    s.status = StreamStatus.paused.value
+    s.version += 1
+    db.flush()
+    audit(db, principal.user_id, "stream.pause", "stream", s.id)
+    _event(db, WS_STREAM_UPDATED, s, paused=True)
+    return s
+
+
+def resume_stream(db: Session, principal: Principal, stream_id: str) -> PaymentStream:
+    s = get_stream(db, stream_id, for_update=True)
+    _require_participant(db, principal, s)
+    if s.status == StreamStatus.active.value:
+        return s
+    if s.status != StreamStatus.paused.value:
+        raise Conflict(f"Only paused streams can be resumed (stream is {s.status})", code="invalid_stream_state")
+    if s.expires_at and utcnow() > s.expires_at:
+        raise Conflict("The stream's authorized duration has elapsed", code="stream_expired")
+    s.status = StreamStatus.active.value if s.consumed_amount < s.authorized_limit else StreamStatus.limit_reached.value
+    s.version += 1
+    db.flush()
+    audit(db, principal.user_id, "stream.resume", "stream", s.id)
+    _event(db, WS_STREAM_UPDATED, s, paused=False)
+    return s
+
+
+def _require_participant(db: Session, principal: Principal, s: PaymentStream) -> None:
+    payer, provider = get_agent(db, s.payer_agent_id), get_agent(db, s.provider_agent_id)
+    if not (principal.acts_for(payer) or principal.acts_for(provider)):
+        raise Forbidden("Only stream participants may do this")

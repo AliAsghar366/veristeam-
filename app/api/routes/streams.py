@@ -57,7 +57,7 @@ def settle(stream_id: str, principal: Principal = Depends(get_principal), db: Se
     s, tx = payment_service.settle_stream(db, principal, stream_id)
     maybe_sync(db)
     db.commit()
-    return SettleOut(stream=stream_out(s), transaction=tx_out(tx))
+    return SettleOut(stream=stream_out(s), transaction=tx_out(tx, db))
 
 
 @router.post("/{stream_id}/stop", response_model=SettleOut, summary="Stop stream")
@@ -65,4 +65,18 @@ def stop(stream_id: str, principal: Principal = Depends(get_principal), db: Sess
     s, tx = payment_service.stop_stream(db, principal, stream_id)
     maybe_sync(db)
     db.commit()
-    return SettleOut(stream=stream_out(s), transaction=tx_out(tx) if tx else None)
+    return SettleOut(stream=stream_out(s), transaction=tx_out(tx, db) if tx else None)
+
+
+@router.post("/{stream_id}/pause", response_model=StreamOut, summary="Pause metering")
+def pause(stream_id: str, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+    s = payment_service.pause_stream(db, principal, stream_id)
+    db.commit()
+    return stream_out(s)
+
+
+@router.post("/{stream_id}/resume", response_model=StreamOut, summary="Resume metering")
+def resume(stream_id: str, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+    s = payment_service.resume_stream(db, principal, stream_id)
+    db.commit()
+    return stream_out(s)

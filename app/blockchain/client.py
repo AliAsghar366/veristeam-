@@ -249,7 +249,7 @@ class Web3ChainClient:
 # In-process simulation (mirrors the Solidity rules; verified against the real contracts in tests)
 # =========================================================================================
 # EscrowManager.Status
-_NONE, _CREATED, _FUNDED, _IN_PROGRESS, _AWAITING, _VERIFIED, _AUTHORIZED, _RELEASED, _REJECTED, _DISPUTED, _RESOLUTION, _REFUNDED = range(12)
+_NONE, _CREATED, _FUNDED, _IN_PROGRESS, _AWAITING, _VERIFIED, _AUTHORIZED, _RELEASED, _REJECTED, _DISPUTED, _RESOLUTION, _REFUNDED, _CANCELLED = range(13)
 
 
 @dataclass
@@ -433,6 +433,14 @@ class MockChainClient:
             raise ChainRevert("DeadlinePassed")
         self._set(eid, e, _FUNDED)
         self._emit(C.ESCROW_MANAGER, "EscrowFunded", {"id": eid, "payer": sender, "amount": value})
+
+    def _EscrowManager_cancel(self, sender, value, eid):
+        e = self._esc(eid)
+        if sender != e.payer and sender != self.operator:
+            raise ChainRevert("NotAuthorized")
+        if e.status != _CREATED:
+            raise ChainRevert("InvalidTransition")
+        self._set(eid, e, _CANCELLED)
 
     def _EscrowManager_startTask(self, sender, value, eid):
         self._op(sender)

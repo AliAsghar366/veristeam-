@@ -200,3 +200,26 @@ def refund_escrow(db: Session, principal: Principal, escrow_id: str) -> tuple[Es
     )
     audit(db, principal.user_id, "escrow.refund_submitted", "escrow", esc.id, tx=tx.id)
     return esc, tx
+
+
+def cancel_escrow(db: Session, principal: Principal, escrow_id: str) -> Escrow:
+    """Cancel an escrow that was never funded. Nothing is held on-chain, so no funds move."""
+    esc = get_escrow(db, escrow_id, for_update=True)
+    task = get_task(db, esc.task_id, for_update=True)
+    payer = get_agent(db, task.payer_agent_id)
+    principal.require_agent(payer, "cancel this escrow")
+    if esc.status == EscrowStatus.CANCELLED.value:
+        return esc
+    if esc.status != EscrowStatus.CREATED.value:
+        raise Conflict(f"Only unfunded escrows can be cancelled (escrow is {esc.status}); use refund or dispute instead", code="invalid_escrow_state")
+    if db.scalar(select(Transaction.id).where(Transaction.escrow_id == esc.id, Transaction.transaction_type == "escrow_fund", Transaction.status.in_([TxStatus.submitted.value, TxStatus.pending.value]))):
+        raise Conflict("A funding transaction is pending; wait for it to confirm or fail", code="funding_pending")
+    submit_tx(
+        db, contract=C.ESCROW_MANAGER, function="cancel", args=[esc.onchain_id], tx_type="escrow_cancel",
+        audience=participant_owner_ids(db, task), escrow=esc, actor_id=principal.user_id,
+    )
+    esc.status = EscrowStatus.CANCELLED.value
+    task.status = TaskStatus.cancelled.value
+    db.flush()
+    audit(db, principal.user_id, "escrow.cancel", "escrow", esc.id)
+    return esc

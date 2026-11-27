@@ -28,6 +28,7 @@ class TaskStatus(str, Enum):
     refunded = "refunded"
     resolved = "resolved"
     expired = "expired"
+    cancelled = "cancelled"
 
 
 class EscrowStatus(str, Enum):
@@ -42,6 +43,7 @@ class EscrowStatus(str, Enum):
     DISPUTED = "DISPUTED"
     RESOLUTION = "RESOLUTION"
     REFUNDED = "REFUNDED"
+    CANCELLED = "CANCELLED"
 
 
 class PaymentMode(str, Enum):
@@ -51,6 +53,7 @@ class PaymentMode(str, Enum):
 
 class StreamStatus(str, Enum):
     active = "active"
+    paused = "paused"
     limit_reached = "limit_reached"
     stopped = "stopped"
 
@@ -101,6 +104,7 @@ ESCROW_STATUS_BY_CHAIN_INDEX = {
     9: EscrowStatus.DISPUTED,
     10: EscrowStatus.RESOLUTION,
     11: EscrowStatus.REFUNDED,
+    12: EscrowStatus.CANCELLED,
 }
 
 # Event names pushed over WebSockets (must match VS-FE-001).

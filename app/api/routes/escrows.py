@@ -41,7 +41,7 @@ def fund(escrow_id: str, body: EscrowFund | None = None, principal: Principal = 
     esc, tx, request = escrow_service.fund_escrow(db, principal, escrow_id, body.tx_hash if body else None)
     maybe_sync(db)
     db.commit()
-    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx) if tx else None, transaction_request=request)
+    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx, db) if tx else None, transaction_request=request)
 
 
 @router.post("/escrows/{escrow_id}/release", response_model=EscrowAction, summary="Request authorized release")
@@ -49,7 +49,7 @@ def release(escrow_id: str, principal: Principal = Depends(get_principal), db: S
     esc, tx = escrow_service.release_escrow(db, principal, escrow_id)
     maybe_sync(db)
     db.commit()
-    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx) if tx else None)
+    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx, db) if tx else None)
 
 
 @router.post("/escrows/{escrow_id}/refund", response_model=EscrowAction, summary="Request refund")
@@ -57,7 +57,15 @@ def refund(escrow_id: str, principal: Principal = Depends(get_principal), db: Se
     esc, tx = escrow_service.refund_escrow(db, principal, escrow_id)
     maybe_sync(db)
     db.commit()
-    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx))
+    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx, db))
+
+
+@router.post("/escrows/{escrow_id}/cancel", response_model=EscrowAction, summary="Cancel an unfunded escrow")
+def cancel(escrow_id: str, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+    esc = escrow_service.cancel_escrow(db, principal, escrow_id)
+    maybe_sync(db)
+    db.commit()
+    return EscrowAction(escrow=escrow_out(esc))
 
 
 @router.post("/escrows/{escrow_id}/dispute", response_model=DisputeOut, status_code=201, summary="Open dispute")
@@ -92,4 +100,4 @@ def transactions(escrow_id: str | None = None, p: Pagination = Depends(), princi
     if not escrow_id and not principal.is_admin:
         rows = [t for t in rows if principal.user_id in (t.audience or [])]
     total = len(rows)
-    return page([tx_out(t) for t in rows[p.offset : p.offset + p.limit]], total, p)
+    return page([tx_out(t, db) for t in rows[p.offset : p.offset + p.limit]], total, p)

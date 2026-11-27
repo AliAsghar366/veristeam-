@@ -56,8 +56,28 @@ def escrow_out(e: Escrow) -> EscrowOut:
     )
 
 
-def tx_out(t: Transaction) -> TransactionOut:
-    return TransactionOut(
+def tx_parties(db: Session, t: Transaction) -> tuple[str | None, str | None]:
+    """Human-meaningful sender/receiver of the value movement (contract calls without value show the operator)."""
+    e = db.get(Escrow, t.escrow_id) if t.escrow_id else None
+    if not e:
+        return None, None
+    contract = e.contract_address
+    match t.transaction_type:
+        case "escrow_fund":
+            return e.payer_wallet, contract
+        case "escrow_release" | "stream_checkpoint":
+            return contract, e.provider_wallet
+        case "escrow_refund":
+            return contract, e.payer_wallet
+        case "escrow_resolve_dispute":
+            return contract, f"{e.provider_wallet} / {e.payer_wallet}"
+        case _:
+            return "backend operator", contract
+
+
+def tx_out(t: Transaction, db: Session | None = None) -> TransactionOut:
+    sender, receiver = tx_parties(db, t) if db is not None else (None, None)
+    return TransactionOut(sender=sender, receiver=receiver,
         id=t.id, escrow_id=t.escrow_id, resource_type=t.resource_type, resource_id=t.resource_id,
         transaction_hash=t.transaction_hash, chain_id=t.chain_id, transaction_type=t.transaction_type,
         amount=str(t.amount) if t.amount is not None else None, status=t.status, error=t.error,
@@ -73,7 +93,7 @@ def stream_out(s: PaymentStream) -> StreamOut:
         authorized_limit=fmt(s.authorized_limit, c), consumed_amount=fmt(s.consumed_amount, c),
         settled_amount=fmt(s.settled_amount, c), remaining_amount=fmt(s.authorized_limit - s.consumed_amount, c),
         unsettled_amount=fmt(s.consumed_amount - s.settled_amount, c), settlement_nonce=s.settlement_nonce,
-        status=s.status, version=s.version, started_at=iso(s.started_at), stopped_at=iso(s.stopped_at),
+        status=s.status, version=s.version, started_at=iso(s.started_at), stopped_at=iso(s.stopped_at), expires_at=iso(s.expires_at),
     )
 
 

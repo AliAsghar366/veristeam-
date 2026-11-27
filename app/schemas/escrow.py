@@ -73,6 +73,9 @@ class TransactionOut(Schema):
     error: str | None
     block_number: int | None
     created_at: str
+    sender: str | None = None
+    receiver: str | None = None
+    token: str = "ETH"
 
 
 class DisputeOut(Schema):

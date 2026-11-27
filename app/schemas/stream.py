@@ -14,6 +14,7 @@ class StreamCreate(Schema):
     unit: str = Field(default="second", max_length=30)
     rate: Amount | None = None  # per unit
     unit_prices: dict[str, Amount] = Field(default_factory=dict)  # resource-based billing
+    duration_seconds: int | None = Field(default=None, ge=60, le=30 * 86400)  # optional hard time cap
 
 
 class UsageIn(Schema):
@@ -42,6 +43,7 @@ class StreamOut(Schema):
     version: int
     started_at: str
     stopped_at: str | None
+    expires_at: str | None = None
 
 
 class UsageOut(Schema):

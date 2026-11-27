@@ -20,6 +20,7 @@ class UserOut(Schema):
     email: str
     role: str
     created_at: str
+    muted_notifications: list[str] = []
 
 
 class TokenOut(Schema):

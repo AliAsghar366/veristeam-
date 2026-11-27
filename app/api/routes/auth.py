@@ -18,7 +18,7 @@ router = APIRouter(prefix="/auth", tags=["Auth"], route_class=IdempotentRoute)
 
 
 def _user_out(u: User) -> UserOut:
-    return UserOut(id=u.id, email=u.email, role=u.role, created_at=iso(u.created_at))
+    return UserOut(id=u.id, email=u.email, role=u.role, created_at=iso(u.created_at), muted_notifications=(u.notification_prefs or {}).get("muted", []))
 
 
 def _wallet_out(w: Wallet) -> WalletOut:

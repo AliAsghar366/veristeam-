@@ -19,7 +19,7 @@ WEI = 10**15
 DAY = 86400
 
 # EscrowManager.Status
-CREATED, FUNDED, IN_PROGRESS, AWAITING, VERIFIED, AUTHORIZED, RELEASED, REJECTED, DISPUTED, RESOLUTION, REFUNDED = range(1, 12)
+CREATED, FUNDED, IN_PROGRESS, AWAITING, VERIFIED, AUTHORIZED, RELEASED, REJECTED, DISPUTED, RESOLUTION, REFUNDED, CANCELLED = range(1, 13)
 
 
 def b32(s: str) -> bytes:
@@ -300,3 +300,15 @@ def test_ownership_transfer_two_step(evm):
     assert evm.escrow.functions.owner().call() == evm.owner
     e.acceptOwnership().transact({"from": evm.stranger})
     assert evm.escrow.functions.owner().call() == evm.stranger
+
+
+def test_cancel_only_unfunded_by_payer_or_operator(evm):
+    id_ = evm.new_escrow()
+    assert evm.revert_name(evm.escrow.functions.cancel, id_, frm=evm.stranger) == "NotAuthorized"
+    evm.escrow.functions.cancel(id_).transact({"from": evm.payer})
+    assert evm.status(id_) == CANCELLED
+    assert evm.revert_name(evm.escrow.functions.fund, id_, frm=evm.payer, value=WEI) == "InvalidTransition"  # cannot fund a cancelled escrow
+    funded = evm.new_escrow("e2")
+    evm.fund(funded)
+    assert evm.revert_name(evm.escrow.functions.cancel, funded, frm=evm.payer) == "InvalidTransition"  # funds can never be stranded
+    assert evm.bal(evm.escrow.address) == WEI

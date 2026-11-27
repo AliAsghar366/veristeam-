@@ -26,7 +26,8 @@ contract EscrowManager is Operable, ReentrancyGuard {
         REJECTED,
         DISPUTED,
         RESOLUTION,
-        REFUNDED
+        REFUNDED,
+        CANCELLED
     }
 
     struct Escrow {
@@ -170,6 +171,14 @@ contract EscrowManager is Operable, ReentrancyGuard {
         if (block.timestamp >= e.deadline) revert DeadlinePassed();
         _setStatus(id, e, Status.FUNDED);
         emit EscrowFunded(id, msg.sender, msg.value);
+    }
+
+    /// @notice Cancels an escrow that was never funded (payer or operator). Nothing is held, nothing moves.
+    function cancel(bytes32 id) external whenNotPaused {
+        Escrow storage e = _get(id);
+        if (msg.sender != e.payer && !operators[msg.sender]) revert NotAuthorized();
+        if (e.status != Status.CREATED) revert InvalidTransition(e.status);
+        _setStatus(id, e, Status.CANCELLED);
     }
 
     function startTask(bytes32 id) external onlyOperator whenNotPaused {

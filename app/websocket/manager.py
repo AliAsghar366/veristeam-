@@ -63,6 +63,12 @@ class Hub:
         with self._lock:
             ev.sequence = next(self._seq)
             self.recent.append(ev)
+        try:
+            from app.services.webhook_service import dispatch
+
+            dispatch(ev)
+        except Exception:  # webhook problems must never affect the realtime path
+            pass
         loop = self.loop
         if loop and loop.is_running() and self._subs:
             asyncio.run_coroutine_threadsafe(self._broadcast(ev), loop)
@@ -89,6 +95,8 @@ def queue_event(
     data: dict[str, Any] | None = None,
 ) -> None:
     """Queue an event to be broadcast only if/when the current DB transaction commits."""
-    db.info.setdefault("pending_events", []).append(
-        Event(type=type_, resource_id=resource_id, status=status, audience=sorted(set(audience)), data=data or {})
-    )
+    ev = Event(type=type_, resource_id=resource_id, status=status, audience=sorted(set(audience)), data=data or {})
+    db.info.setdefault("pending_events", []).append(ev)
+    from app.services.notification_service import persist_for_event
+
+    persist_for_event(db, ev)
