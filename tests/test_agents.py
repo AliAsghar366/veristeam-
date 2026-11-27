@@ -53,3 +53,10 @@ def test_invalid_pricing_and_float_money_rejected(make_dev):
     assert r.status_code == 422
     r = dev.post("/agents", {**base, "endpoint": "ftp://x"})
     assert r.status_code == 422
+
+
+def test_public_meta_endpoint(client):
+    r = client.get(f"{API}/meta")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["chain_id"] == 84532 and set(body["contracts"]) == {"AgentRegistry", "EscrowManager", "PaymentStream", "VerificationRegistry"}

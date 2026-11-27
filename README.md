@@ -21,6 +21,7 @@ app/
 contracts/src/          AgentRegistry · EscrowManager · PaymentStream · VerificationRegistry (Solidity 0.8.24)
 migrations/             Alembic (verified on PostgreSQL 16)
 tests/                  unit · API · failure paths · chain sync · real contracts on an in-process EVM · concurrency
+frontend/               Next.js app (VS-FE-001), vitest + Playwright e2e against this backend
 docs/                   INTEGRATION.md (frontend contract) · openapi.json
 ```
 

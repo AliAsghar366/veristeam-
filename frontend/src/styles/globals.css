@@ -1,0 +1,15 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root { color-scheme: dark; }
+html, body { background: #0B1020; color: #F8FAFC; }
+body { font-family: var(--font-inter), system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+.num { font-variant-numeric: tabular-nums; }
+.glass { background: rgba(21, 31, 53, 0.72); backdrop-filter: blur(12px); border: 1px solid #263449; }
+:focus-visible { outline: 2px solid #22D3EE; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+body { background: radial-gradient(1200px 600px at 70% -10%, rgba(99,102,241,.22), transparent 60%), radial-gradient(900px 500px at 0% 100%, rgba(37,99,235,.14), transparent 60%), #080C1C; background-attachment: fixed; }
+.panel { background: linear-gradient(180deg, rgba(23,32,60,.85), rgba(14,20,42,.85)); border: 1px solid rgba(99,102,241,.28); border-radius: 1.25rem; box-shadow: 0 0 0 1px rgba(34,211,238,.04), 0 12px 40px rgba(20,24,80,.35); }
+.text-gradient { background: linear-gradient(90deg, #A5B4FC, #8B5CF6 55%, #22D3EE); -webkit-background-clip: text; background-clip: text; color: transparent; }
