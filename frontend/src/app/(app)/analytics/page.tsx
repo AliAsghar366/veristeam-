@@ -59,16 +59,16 @@ export default function AnalyticsPage() {
       <QueryBoundary q={tasksQ}>
         {() => (
           <div className="grid gap-5 lg:grid-cols-2">
-            <Card><h2 className="mb-3 font-display font-semibold">Transaction volume (ETH / day)</h2><VolumeChart txs={d.txs} /></Card>
-            <Card><h2 className="mb-3 font-display font-semibold">Payment distribution (ETH)</h2>
+            <Card><h2 className="mb-3 font-display font-semibold">Transaction volume (native currency / day)</h2><VolumeChart txs={d.txs} /></Card>
+            <Card><h2 className="mb-3 font-display font-semibold">Payment distribution (native currency)</h2>
               {d.distribution.length === 0 ? <Empty label="No funded escrows in this range." /> : <div className="h-[200px]" role="img" aria-label="Payment distribution"><ResponsiveContainer><PieChart><Pie data={d.distribution} dataKey="value" nameKey="name" innerRadius={45} outerRadius={80}>{d.distribution.map((_, i) => <Cell key={i} fill={COLORS[i % COLORS.length]} />)}</Pie><Tooltip {...tip} /></PieChart></ResponsiveContainer></div>}
-              <p className="mt-2 text-xs text-muted">Released {d.released} / Refunded {d.refunded} / Locked {d.locked} ETH</p></Card>
+              <p className="mt-2 text-xs text-muted">Released {d.released} / Refunded {d.refunded} / Locked {d.locked} (sum of numeric amounts across the selected escrows; token escrows use their own units)</p></Card>
             <Card><h2 className="mb-3 font-display font-semibold">Active agents (tasks per agent)</h2>
               {d.activity.length === 0 ? <Empty label="No agents yet." /> : <div className="h-[200px]"><ResponsiveContainer><BarChart data={d.activity}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} /><XAxis dataKey="name" stroke="#94A3B8" fontSize={11} /><YAxis allowDecimals={false} stroke="#94A3B8" fontSize={11} /><Tooltip {...tip} /><Bar dataKey="tasks" fill="#6366F1" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>}</Card>
             <Card><h2 className="mb-3 font-display font-semibold">Escrow performance</h2>
               {d.statusData.length === 0 ? <Empty label="No escrows in this range." /> : <div className="h-[200px]"><ResponsiveContainer><BarChart data={d.statusData}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} /><XAxis dataKey="name" stroke="#94A3B8" fontSize={10} /><YAxis allowDecimals={false} stroke="#94A3B8" fontSize={11} /><Tooltip {...tip} /><Bar dataKey="value" fill="#22D3EE" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>}
               <p className="mt-2 text-xs text-muted">Escrows that finished as released: <span data-testid="escrow-perf">{d.escrowPerf === null ? "n/a" : `${d.escrowPerf}%`}</span></p></Card>
-            <Card><h2 className="mb-3 font-display font-semibold">Stream consumption (ETH)</h2>
+            <Card><h2 className="mb-3 font-display font-semibold">Stream consumption (native currency)</h2>
               {d.streamData.length === 0 ? <Empty label="No streams in this range." /> : <div className="h-[200px]"><ResponsiveContainer><BarChart data={d.streamData}><CartesianGrid stroke="rgba(255,255,255,.08)" vertical={false} /><XAxis dataKey="id" stroke="#94A3B8" fontSize={11} /><YAxis stroke="#94A3B8" fontSize={11} /><Tooltip {...tip} /><Bar dataKey="consumed" fill="#8B5CF6" radius={[6, 6, 0, 0]} /><Bar dataKey="settled" fill="#22D3EE" radius={[6, 6, 0, 0]} /></BarChart></ResponsiveContainer></div>}</Card>
             <Card><h2 className="mb-3 font-display font-semibold">Verification, disputes and settlement time</h2>
               <dl className="grid grid-cols-2 gap-4 text-sm">

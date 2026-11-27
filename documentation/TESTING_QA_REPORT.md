@@ -5,15 +5,16 @@ All numbers below come from runs executed in this repository's build environment
 ## Executed results
 | Suite | Command | Result |
 |---|---|---|
-| Backend (API, services, chain sync, security, contracts on EVM, web3 client) | `pytest` on **PostgreSQL 16** | **95 passed**, 0 failed |
-| Same on SQLite | `pytest` | 93 passed, 2 skipped (the PostgreSQL-only concurrency tests) |
-| - of which: real contracts on py-evm | `pytest tests/contracts` | 17 tests |
+| Backend (API, services, chain sync, security, contracts on EVM, web3 client, Avalanche/ERC-20) | `pytest` on **PostgreSQL 16** | **110 passed**, 0 failed |
+| Same on SQLite | `pytest` | 108 passed, 2 skipped (the PostgreSQL-only concurrency tests) |
+| - of which: real contracts on py-evm (Cancun) | `pytest tests/contracts` | 22 tests |
 | - of which: security validation | `pytest tests/test_security.py` | 9 tests (incl. Redis-shared rate limit with a real `redis-server`) |
 | Frontend unit | `npm test` (vitest) | 8 passed |
 | Frontend end-to-end | `npm run e2e` (Playwright, real backend + simulated chain + built Next.js) | **18 passed** |
+| Real-blockchain end-to-end | `npm run e2e:real` (local Hardhat node, chain id 43113, Cancun; real contracts, signing wallet, backend in web3 mode) | **7 passed** (see AVALANCHE_FUJI.md; not Fuji itself) |
 | Accessibility | axe-core WCAG 2.0/2.1 A+AA inside e2e, 14 pages with real data | 0 serious/critical violations |
 | Type checking / build | `tsc --noEmit`, `next build` | clean |
-| Migrations | `alembic upgrade head`, `check`, `downgrade base`, `upgrade head` on PostgreSQL 16 | pass, no drift |
+| Migrations (0001-0003) | `alembic upgrade head`, `check`, `downgrade base`, `upgrade head` on PostgreSQL 16 | pass, no drift |
 | Lighthouse (mobile emulation, headless, software GL) | `/`, `/docs`, `/login` | Performance 86 / 93 / 88, Accessibility 98, Best practices 100, SEO 100; LCP 0.8 s / 0.8 s / 3.5 s; CLS 0 |
 
 ## Required end-to-end demonstration (spec 9.4)
@@ -31,7 +32,7 @@ Incomplete task, rejected verification (+ refund window, dispute, admin resoluti
 
 ## Not executed / limits (do not read these as passing)
 * **Foundry tests** (`contracts/test/EscrowManager.t.sol`): compile against forge-std v1.9.4 but were never run (no Foundry binary). The py-evm suite is the executed equivalent.
-* **Base Sepolia**: nothing was deployed or indexed on a public network (needs a funded key and RPC).
+* **Avalanche Fuji**: nothing has been deployed or indexed on Fuji yet (needs a Fuji key funded from the faucet); only read-only checks (chain id, USDC token, gas estimate) ran against the real network. See AVALANCHE_FUJI.md.
 * **MetaMask or any real wallet UI**: only an injected EIP-1193 test wallet that signs with a real key.
 * **60 FPS** on real GPUs and visual regression: not measured; CI renders WebGL in software.
 * One Playwright oddity was observed and worked around, not root-caused: a test that pressed Tab on the dashboard and then called `locator.focus()` on the next page hung until timeout; the same checks pass when performed on `/agents` directly. All other navigations across dashboard pages are exercised by the suite.

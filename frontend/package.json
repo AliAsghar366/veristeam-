@@ -8,7 +8,9 @@
     "start": "next start -p 3000",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "build:real": "NEXT_DIST_DIR=.next-real NEXT_PUBLIC_API_URL=http://localhost:8001 NEXT_PUBLIC_CHAIN_RPC_URL=http://127.0.0.1:8545 NEXT_PUBLIC_CHAIN_NAME=\"Local EVM dev node (not Avalanche)\" NEXT_PUBLIC_EXPLORER_URL=http://localhost:9999 next build",
+    "e2e:real": "playwright test -c playwright.real.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.9",

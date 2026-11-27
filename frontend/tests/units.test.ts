@@ -26,7 +26,7 @@ describe("forms", () => {
     expect(agentSchema.safeParse({ name: "agent", category: "research", pricingType: "fixed", price: "0.01", endpoint: "" }).success).toBe(true);
   });
   it("requires explicit confirmation of terms before requesting a service", () => {
-    const base = { payer: "agent_1", budget: "0.01", hours: 24, mode: "fixed" };
+    const base = { currency: "AVAX", payer: "agent_1", budget: "0.01", hours: 24, mode: "fixed" };
     expect(requestSchema.safeParse({ ...base, confirm: false }).success).toBe(false);
     expect(requestSchema.safeParse({ ...base, confirm: true }).success).toBe(true);
   });
@@ -34,9 +34,9 @@ describe("forms", () => {
 
 describe("contract interaction layer", () => {
   it("turns the backend's transaction request into typed wallet params", () => {
-    const p = toSendParams({ to: "0xabc", data: "0x1234", value: "10000000000000000", chain_id: 84532 });
+    const p = toSendParams({ to: "0xabc", data: "0x1234", value: "10000000000000000", chain_id: 43113 });
     expect(p.value).toBe(10_000_000_000_000_000n);
-    expect(p.chainId).toBe(84532);
+    expect(p.chainId).toBe(43113);
   });
   it("compares addresses case-insensitively and handles missing values", () => {
     expect(sameAddress("0xAbC", "0xabc")).toBe(true);

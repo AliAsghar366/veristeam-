@@ -8,7 +8,7 @@ from app.core.errors import Unprocessable
 
 
 def decimals_for(currency: str) -> int:
-    supported = get_settings().supported_currencies
+    supported = get_settings().currencies()
     if currency not in supported:
         raise Unprocessable(f"Unsupported currency '{currency}'", code="unsupported_currency")
     return supported[currency]

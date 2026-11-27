@@ -10,8 +10,8 @@ API (FastAPI), listener (event sync + reconciliation), PostgreSQL 16, optional R
 | `DATABASE_URL` | `postgresql+psycopg://...` |
 | `JWT_SECRET` | >= 32 random chars; also derives webhook secrets |
 | `CORS_ORIGINS` | JSON list of frontend origins |
-| `CHAIN_MODE`, `CHAIN_ID`, `CHAIN_RPC_URL`, `CHAIN_CONFIRMATIONS` | `web3` + Base Sepolia (84532) for the testnet demo |
-| `OPERATOR_PRIVATE_KEY`, `ARBITER_PRIVATE_KEY` | Secret manager only. Never commit. Fund the operator with testnet ETH for gas |
+| `CHAIN_MODE`, `CHAIN_ID`, `CHAIN_RPC_URL`, `CHAIN_CONFIRMATIONS` | `web3` + Avalanche Fuji (43113), see AVALANCHE_FUJI.md |
+| `OPERATOR_PRIVATE_KEY`, `ARBITER_PRIVATE_KEY` | Secret manager only. Never commit. Fund the operator with testnet AVAX for gas |
 | `ESCROW_MANAGER_ADDRESS`, `PAYMENT_STREAM_ADDRESS`, `VERIFICATION_REGISTRY_ADDRESS`, `AGENT_REGISTRY_ADDRESS` | From the deploy script |
 | `REDIS_URL` | Optional, shared rate limiting |
 | `RUN_EVENT_LISTENER` | Or run `python -m app.workers.listener` as its own process (recommended) |
@@ -24,7 +24,7 @@ API (FastAPI), listener (event sync + reconciliation), PostgreSQL 16, optional R
 4. Build and deploy the frontend (`docker build ./frontend` or Vercel) with `NEXT_PUBLIC_API_URL` pointing at the API.
 5. Promote an admin: `python -m app.cli promote-admin you@example.com`.
 
-**Contract addresses:** none are recorded here because the contracts have not been deployed to Base Sepolia from this repository (requires a funded key). Local/simulated addresses are deterministic placeholders.
+**Contract addresses:** none are recorded here because the contracts have not been deployed to Avalanche Fuji from this repository (see AVALANCHE_FUJI.md for status) (requires a funded key). Local/simulated addresses are deterministic placeholders.
 
 ## Operations
 * Health: `/health` (liveness), `/ready` (DB + chain). Logs go to stdout; failed chain calls log `chain call rejected` and emit `transaction.failed`. Wire stdout to your log/error monitoring (no vendor is bundled).

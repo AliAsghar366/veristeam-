@@ -133,4 +133,4 @@ export function DataTable({ head, children, label }: { head: string[]; children:
   );
 }
 
-export const Amount = ({ value, currency = "ETH", className }: { value: string; currency?: string; className?: string }) => <span className={cn("num", className)}>{value} <span className="text-muted">{currency}</span></span>;
+export const Amount = ({ value, currency = "AVAX", className }: { value: string; currency?: string; className?: string }) => <span className={cn("num", className)}>{value} <span className="text-muted">{currency}</span></span>;

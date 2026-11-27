@@ -48,7 +48,7 @@ def task_out(db: Session, t: Task) -> TaskOut:
 def escrow_out(e: Escrow) -> EscrowOut:
     return EscrowOut(
         id=e.id, task_id=e.task_id, contract_address=e.contract_address, chain_id=e.chain_id, onchain_id=e.onchain_id,
-        payer_wallet=e.payer_wallet, provider_wallet=e.provider_wallet, currency=e.currency,
+        payer_wallet=e.payer_wallet, provider_wallet=e.provider_wallet, currency=e.currency, token_address=e.token_address,
         deposit_amount=fmt(e.deposit_amount, e.currency), deposit_amount_base_units=str(e.deposit_amount),
         released_amount=fmt(e.released_amount, e.currency), refunded_amount=fmt(e.refunded_amount, e.currency),
         payment_mode=e.payment_mode, status=e.status, deadline=iso(e.deadline), created_at=iso(e.created_at),
@@ -75,12 +75,19 @@ def tx_parties(db: Session, t: Transaction) -> tuple[str | None, str | None]:
             return "backend operator", contract
 
 
+def _tx_token(db, t: Transaction) -> str:
+    from app.core.config import get_settings
+
+    e = db.get(Escrow, t.escrow_id) if (db is not None and t.escrow_id) else None
+    return e.currency if e else get_settings().native_currency
+
+
 def tx_out(t: Transaction, db: Session | None = None) -> TransactionOut:
     sender, receiver = tx_parties(db, t) if db is not None else (None, None)
     return TransactionOut(sender=sender, receiver=receiver,
         id=t.id, escrow_id=t.escrow_id, resource_type=t.resource_type, resource_id=t.resource_id,
         transaction_hash=t.transaction_hash, chain_id=t.chain_id, transaction_type=t.transaction_type,
-        amount=str(t.amount) if t.amount is not None else None, status=t.status, error=t.error,
+        amount=str(t.amount) if t.amount is not None else None, token=_tx_token(db, t), status=t.status, error=t.error,
         block_number=t.block_number, created_at=iso(t.created_at),
     )
 

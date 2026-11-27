@@ -8,7 +8,10 @@ from app.utils.money import format_amount, parse_amount
 
 def enforce_spending_policy(payer: Agent, provider: Agent, amount: int, currency: str) -> None:
     perms = payer.spending_permissions or {}
-    max_per_task = perms.get("max_per_task")
+    from app.core.config import get_settings
+
+    by_cur = perms.get("max_per_task_by_currency") or {}
+    max_per_task = by_cur.get(currency) or (perms.get("max_per_task") if currency == get_settings().native_currency else None)
     if max_per_task is not None and amount > parse_amount(max_per_task, currency):
         raise Forbidden(
             f"Amount {format_amount(amount, currency)} {currency} exceeds the payer agent's per-task spending limit of {max_per_task} {currency}",

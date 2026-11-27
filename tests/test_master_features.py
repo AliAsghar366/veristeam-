@@ -170,5 +170,5 @@ def test_transaction_parties_and_token(world, chain):
     alice.post(f"/escrows/{esc['id']}/fund")
     bob.post(f"/tasks/{task['id']}/complete", good_evidence(task))
     txs = {t["transaction_type"]: t for t in alice.get(f"/transactions?escrow_id={esc['id']}").json()["items"]}
-    assert txs["escrow_fund"]["sender"] == a["wallet_address"] and txs["escrow_fund"]["token"] == "ETH"
+    assert txs["escrow_fund"]["sender"] == a["wallet_address"] and txs["escrow_fund"]["token"] == "AVAX"
     assert txs["escrow_release"]["receiver"] == b["wallet_address"]

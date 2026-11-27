@@ -21,7 +21,7 @@ export async function newWalletUser(browser: Browser, opts: { wallet?: boolean; 
         request: async ({ method, params }: { method: string; params?: unknown[] }) => {
           switch (method) {
             case "eth_requestAccounts": case "eth_accounts": return [addr];
-            case "eth_chainId": return "0x14a34";
+            case "eth_chainId": return "0xa869";
             case "wallet_switchEthereumChain": return null;
             case "personal_sign": return (window as unknown as { __sign: (h: string) => Promise<string> }).__sign((params as string[])[0]);
             default: throw new Error(`unsupported method ${method}`);
@@ -66,7 +66,7 @@ export async function registerAgent(page: Page, v: { name: string; category: str
   await dialog.getByLabel("Name").fill(v.name);
   await dialog.getByLabel("Service category").fill(v.category);
   await dialog.getByLabel("Description").fill(v.description ?? "e2e agent");
-  await dialog.getByLabel("Price (ETH)").fill(v.price);
+  await dialog.getByLabel("Price (AVAX)").fill(v.price);
   await dialog.getByRole("button", { name: "Register agent" }).click();
   const key = page.getByTestId("api-key");
   await expect(key).toContainText("vsk_");
@@ -96,7 +96,7 @@ export async function requestService(alice: Party, providerName: string, payerNa
   await alice.page.getByRole("button", { name: "Request service" }).click();
   const dlg = alice.page.getByRole("dialog");
   await dlg.getByLabel("Pay with agent").selectOption({ label: payerName });
-  if (over.budget) await dlg.getByLabel("Maximum budget (ETH)").fill(over.budget);
+  if (over.budget) await dlg.getByLabel("Maximum budget (AVAX)").fill(over.budget);
   if (over.mode) await dlg.getByLabel("Payment").selectOption(over.mode);
   if (over.fields) await dlg.getByLabel("Deliverable: required JSON fields").fill(over.fields);
   await dlg.getByRole("checkbox").check();

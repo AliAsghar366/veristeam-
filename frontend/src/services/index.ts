@@ -32,14 +32,14 @@ export const agentService = {
 };
 
 export interface TaskInput {
-  payer_agent_id: string; provider_agent_id: string; service_type: string; maximum_budget: string; deadline: string;
+  currency: string; payer_agent_id: string; provider_agent_id: string; service_type: string; maximum_budget: string; deadline: string;
   verification_required: boolean; payment_mode: "fixed" | "stream"; verification_spec: Record<string, unknown>; input: Record<string, unknown>;
 }
 
 export const taskService = {
   list: (q: { status?: string; role?: string } = {}) => api<Page<Task>>("/tasks", { query: { limit: 100, ...q } }),
   get: (id: string) => api<Task>(`/tasks/${id}`),
-  create: (b: TaskInput) => api<Task>("/tasks", { method: "POST", body: { ...b, currency: "ETH" }, idempotencyKey: idem() }),
+  create: (b: TaskInput) => api<Task>("/tasks", { method: "POST", body: b, idempotencyKey: idem() }),
   accept: (id: string) => api<Task>(`/tasks/${id}/accept`, { method: "POST" }),
   complete: (id: string, b: { execution_id: string; output: unknown }) =>
     api<{ task: Task; verification: Verification | null }>(`/tasks/${id}/complete`, { method: "POST", body: b }),

@@ -13,7 +13,7 @@ test("payment stream: off-chain accounting vs on-chain settlement, limits and st
   await alice.page.getByRole("button", { name: "Request service" }).click();
   const dlg = alice.page.getByRole("dialog");
   await dlg.getByLabel("Pay with agent").selectOption({ label: `payer-${id}` });
-  await dlg.getByLabel("Maximum budget (ETH)").fill("0.02");
+  await dlg.getByLabel("Maximum budget (AVAX)").fill("0.02");
   await dlg.getByLabel("Payment").selectOption("stream");
   await dlg.getByRole("checkbox").check();
   await dlg.getByRole("button", { name: "Create request" }).click();
@@ -29,8 +29,8 @@ test("payment stream: off-chain accounting vs on-chain settlement, limits and st
   await alice.page.getByRole("button", { name: "Start stream" }).first().click();
   const sd = alice.page.getByRole("dialog", { name: "Start payment stream" });
   await sd.getByLabel("Funded streaming escrow").selectOption({ index: 1 });
-  await sd.getByLabel("Authorized limit (ETH)").fill("0.001");
-  await sd.getByLabel("Rate (ETH per unit)").fill("0.0001");
+  await sd.getByLabel("Authorized limit (AVAX)").fill("0.001");
+  await sd.getByLabel("Rate (AVAX per unit)").fill("0.0001");
   await sd.getByRole("button", { name: "Start stream" }).click();
   await expect(alice.page.getByTestId("stream-row")).toContainText("active");
 

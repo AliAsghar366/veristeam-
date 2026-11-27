@@ -65,7 +65,7 @@ export default function SettingsPage() {
 
         <Card><h2 className="mb-3 font-display font-semibold">Network</h2>
           <dl className="grid grid-cols-[110px_1fr] gap-3 text-sm"><dt className="text-muted">Active network</dt><dd>{meta.data?.chain_name} <NetBadge /></dd><dt className="text-muted">Chain ID</dt><dd className="font-mono text-xs">{meta.data?.chain_id}</dd></dl>
-          <p className="mt-3 text-xs text-muted">The network is selected by the deployment, not per user. Base Sepolia testnet is the only supported network in this release.</p></Card>
+          <p className="mt-3 text-xs text-muted">The network is selected by the deployment, not per user. Avalanche Fuji C-Chain (testnet) is the supported network in this release; Core Wallet or any EIP-1193 wallet can connect.</p></Card>
 
         <Card><h2 className="mb-3 font-display font-semibold">Preferences</h2>
           <label className="flex items-center justify-between gap-3 text-sm"><span>Reduce 3D visuals<span className="block text-xs text-muted">Use static views instead of 3D scenes (saved in this browser)</span></span>

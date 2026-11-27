@@ -26,6 +26,19 @@ from app.utils.money import parse_amount
 from app.websocket.manager import queue_event
 
 
+ZERO_ADDRESS = "0x0000000000000000000000000000000000000000"
+
+
+def token_address_for(currency: str) -> str | None:
+    """None for the chain's native coin; the configured ERC-20 contract address otherwise."""
+    s = get_settings()
+    if currency == s.native_currency:
+        return None
+    from eth_utils import to_checksum_address
+
+    return to_checksum_address(s.erc20_tokens[currency]["address"])
+
+
 def get_escrow(db: Session, escrow_id: str, *, for_update: bool = False) -> Escrow:
     q = select(Escrow).where(Escrow.id == escrow_id)
     if for_update:
@@ -83,9 +96,10 @@ def create_escrow(db: Session, principal: Principal, data: EscrowCreate) -> Escr
     enforce_spending_policy(payer, provider, amount, task.currency)
 
     client = get_chain_client()
+    token = token_address_for(task.currency)
     esc = Escrow(
         id=new_id("esc"), task_id=task.id, contract_address=client.contract_address(C.ESCROW_MANAGER), chain_id=client.chain_id,
-        payer_wallet=payer.wallet_address, provider_wallet=provider.wallet_address, currency=task.currency,
+        payer_wallet=payer.wallet_address, provider_wallet=provider.wallet_address, currency=task.currency, token_address=token,
         deposit_amount=amount, payment_mode=task.payment_mode, deadline=task.deadline, status=EscrowStatus.CREATED.value,
     )
     esc.onchain_id = to_bytes32_hex(esc.id)
@@ -93,7 +107,7 @@ def create_escrow(db: Session, principal: Principal, data: EscrowCreate) -> Escr
     db.flush()
     submit_tx(
         db, contract=C.ESCROW_MANAGER, function="createEscrow",
-        args=[esc.onchain_id, payer.wallet_address, provider.wallet_address, amount, int(task.deadline.timestamp()), task.payment_mode == PaymentMode.stream.value],
+        args=[esc.onchain_id, to_bytes32_hex(task.id), payer.wallet_address, provider.wallet_address, token or ZERO_ADDRESS, amount, int(task.deadline.timestamp()), task.payment_mode == PaymentMode.stream.value],
         tx_type="escrow_create", audience=[payer.owner_id, provider.owner_id], escrow=esc, amount=amount, actor_id=principal.user_id,
     )
     audit(db, principal.user_id, "escrow.create", "escrow", esc.id, task=task.id, amount=str(amount))
@@ -105,29 +119,34 @@ def create_escrow(db: Session, principal: Principal, data: EscrowCreate) -> Escr
 
 
 def fund_escrow(db: Session, principal: Principal, escrow_id: str, tx_hash: str | None):
-    """Funding must be signed by the payer's own wallet. Returns (escrow, transaction|None, request|None)."""
+    """Funding must be signed by the payer's own wallet. Returns (escrow, transaction|None, fund request|None, approval request|None)."""
     esc = get_escrow(db, escrow_id, for_update=True)
     task = get_task(db, esc.task_id)
     payer = get_agent(db, task.payer_agent_id)
     principal.require_agent(payer, "fund this escrow")
 
     if esc.status != EscrowStatus.CREATED.value:
-        return esc, None, None  # already funded (idempotent)
+        return esc, None, None, None  # already funded (idempotent)
     if esc.deadline <= utcnow():
         raise Conflict("Escrow deadline has passed", code="deadline_passed")
 
     request = TransactionRequest(
         to=esc.contract_address,
         data=C.encode_call(C.ESCROW_MANAGER, "fund", [esc.onchain_id]),
-        value=str(esc.deposit_amount),
+        value="0" if esc.token_address else str(esc.deposit_amount),
         chain_id=esc.chain_id,
     )
+    approval = None
+    if esc.token_address:  # ERC-20: the payer must approve the escrow contract before the deposit can be pulled
+        allowance = get_chain_client().token_allowance(esc.token_address, esc.payer_wallet, esc.contract_address)
+        if allowance < esc.deposit_amount:
+            approval = TransactionRequest(to=esc.token_address, data=C.encode_erc20_approve(esc.contract_address, esc.deposit_amount), value="0", chain_id=esc.chain_id)
     owners = participant_owner_ids(db, task)
 
     if tx_hash:  # wallet already sent the transaction; track it until the Funded event confirms
         dup = db.scalar(select(Transaction).where(Transaction.transaction_hash == tx_hash.lower()))
         if dup:
-            return esc, dup, request
+            return esc, dup, request, approval
         tx = Transaction(
             id=new_id("tx"), escrow_id=esc.id, resource_type="escrow", resource_id=esc.id, transaction_hash=tx_hash.lower(),
             chain_id=esc.chain_id, transaction_type="escrow_fund", amount=esc.deposit_amount, status=TxStatus.pending.value,
@@ -136,18 +155,21 @@ def fund_escrow(db: Session, principal: Principal, escrow_id: str, tx_hash: str 
         db.add(tx)
         db.flush()
         audit(db, principal.user_id, "escrow.fund_submitted", "escrow", esc.id, tx_hash=tx_hash)
-        return esc, tx, request
+        return esc, tx, request, approval
 
     if getattr(get_chain_client(), "simulates_wallets", False):
         # Dev convenience: the simulated chain lets us act as the payer's wallet.
+        if approval:
+            submit_tx(db, contract="ERC20", function="approve", args=[esc.token_address, esc.contract_address, esc.deposit_amount], sender=esc.payer_wallet,
+                      tx_type="erc20_approve", audience=owners, escrow=esc, actor_id=principal.user_id)
         tx = submit_tx(
-            db, contract=C.ESCROW_MANAGER, function="fund", args=[esc.onchain_id], value=esc.deposit_amount,
+            db, contract=C.ESCROW_MANAGER, function="fund", args=[esc.onchain_id], value=0 if esc.token_address else esc.deposit_amount,
             sender=esc.payer_wallet, tx_type="escrow_fund", audience=owners, escrow=esc, amount=esc.deposit_amount,
             actor_id=principal.user_id,
         )
         audit(db, principal.user_id, "escrow.fund_submitted", "escrow", esc.id, simulated=True)
-        return esc, tx, request
-    return esc, None, request
+        return esc, tx, request, None
+    return esc, None, request, approval
 
 
 def release_escrow(db: Session, principal: Principal, escrow_id: str) -> tuple[Escrow, Transaction | None]:

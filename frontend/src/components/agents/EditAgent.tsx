@@ -5,9 +5,11 @@ import { agentSchema, type AgentForm } from "@/schemas/forms";
 import { agentService } from "@/services";
 import { useAction } from "@/hooks/useAction";
 import { Button, Field, Input, Modal, Select, Textarea } from "@/components/ui";
+import { useCurrency } from "@/hooks/useCurrency";
 import type { Agent } from "@/types/api";
 
 export function EditAgent({ agent, open, onClose }: { agent: Agent; open: boolean; onClose: () => void }) {
+  const { native } = useCurrency();
   const pm = agent.pricing_model;
   const { register, handleSubmit, formState: { errors } } = useForm<AgentForm>({
     resolver: zodResolver(agentSchema),
@@ -28,9 +30,9 @@ export function EditAgent({ agent, open, onClose }: { agent: Agent; open: boolea
         <Field id="e-endpoint" label="Endpoint (optional)" error={errors.endpoint?.message}><Input id="e-endpoint" {...register("endpoint")} /></Field>
         <div className="grid grid-cols-2 gap-3">
           <Field id="e-pricing" label="Pricing"><Select id="e-pricing" {...register("pricingType")}><option value="fixed">Fixed price</option><option value="time">Per second</option></Select></Field>
-          <Field id="e-price" label="Price (ETH)" error={errors.price?.message}><Input id="e-price" inputMode="decimal" {...register("price")} /></Field>
+          <Field id="e-price" label={`Price (${native})`} error={errors.price?.message}><Input id="e-price" inputMode="decimal" {...register("price")} /></Field>
         </div>
-        <Field id="e-max" label="Spending limit per task (ETH, optional)" error={errors.maxPerTask?.message}><Input id="e-max" inputMode="decimal" {...register("maxPerTask")} /></Field>
+        <Field id="e-max" label={`Spending limit per task (${native}, optional)`} error={errors.maxPerTask?.message}><Input id="e-max" inputMode="decimal" {...register("maxPerTask")} /></Field>
         <Button type="submit" loading={save.isPending}>Save changes</Button>
       </form>
     </Modal>

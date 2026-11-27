@@ -8,11 +8,13 @@ import { useWallet, useVerifyWallet } from "@/hooks/useWallet";
 import { useWallets } from "@/hooks/queries";
 import { useAction } from "@/hooks/useAction";
 import { Button, Field, Input, Modal, Select, Textarea } from "@/components/ui";
+import { useCurrency } from "@/hooks/useCurrency";
 import { toast } from "@/stores/toasts";
 import type { Agent } from "@/types/api";
 import { useState } from "react";
 
 export function RegisterAgent({ open, onClose, onCreated }: { open: boolean; onClose: () => void; onCreated: (a: Agent) => void }) {
+  const { native } = useCurrency();
   const w = useWallet();
   const wallets = useWallets();
   const verify = useVerifyWallet();
@@ -43,9 +45,9 @@ export function RegisterAgent({ open, onClose, onCreated }: { open: boolean; onC
           <Field id="endpoint" label="Endpoint (optional)" error={errors.endpoint?.message}><Input id="endpoint" placeholder="https://" {...register("endpoint")} /></Field>
           <div className="grid grid-cols-2 gap-3">
             <Field id="pricingType" label="Pricing"><Select id="pricingType" {...register("pricingType")}><option value="fixed">Fixed price</option><option value="time">Per second</option></Select></Field>
-            <Field id="price" label="Price (ETH)" error={errors.price?.message}><Input id="price" inputMode="decimal" placeholder="0.01" {...register("price")} /></Field>
+            <Field id="price" label={`Price (${native})`} error={errors.price?.message}><Input id="price" inputMode="decimal" placeholder="0.01" {...register("price")} /></Field>
           </div>
-          <Field id="maxPerTask" label="Spending limit per task (ETH, optional)" error={errors.maxPerTask?.message}><Input id="maxPerTask" inputMode="decimal" {...register("maxPerTask")} /></Field>
+          <Field id="maxPerTask" label={`Spending limit per task (${native}, optional)`} error={errors.maxPerTask?.message}><Input id="maxPerTask" inputMode="decimal" {...register("maxPerTask")} /></Field>
           <Button type="submit" loading={create.isPending}>Register agent</Button>
         </form>
       )}

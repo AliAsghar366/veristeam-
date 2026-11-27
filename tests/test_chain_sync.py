@@ -89,7 +89,7 @@ def test_reorg_discards_unconfirmed_events(world, chain, monkeypatch):
 def test_unknown_escrow_events_are_ignored(chain):
     from app.blockchain import contracts as C
 
-    chain.send(C.ESCROW_MANAGER, "createEscrow", ["0x" + "ab" * 32, "0x" + "11" * 20, "0x" + "22" * 20, 5, chain.now() + 3600, False])
+    chain.send(C.ESCROW_MANAGER, "createEscrow", ["0x" + "ab" * 32, "0x" + "cd" * 32, "0x" + "11" * 20, "0x" + "22" * 20, "0x" + "00" * 20, 5, chain.now() + 3600, False])
     with SessionLocal() as db:
         assert ChainSync(db).run_until_idle() > 0
         db.commit()

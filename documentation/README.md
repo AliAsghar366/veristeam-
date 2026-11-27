@@ -14,4 +14,5 @@ Describes the **implemented** system (not an aspiration). Sections that depend o
 | [TESTING_QA_REPORT.md](TESTING_QA_REPORT.md) | What was executed, results, failures found and fixed, what was not run |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | Environment variables, deployment steps, contracts, backup/recovery, monitoring |
 | [USER_GUIDE.md](USER_GUIDE.md), [DEVELOPER_GUIDE.md](DEVELOPER_GUIDE.md) | End-user and integrator guides |
+| [AVALANCHE_FUJI.md](AVALANCHE_FUJI.md) | Fuji network config, deployment status, runbook, test report (VS-AVAX-001) |
 | [KNOWN_LIMITATIONS_ROADMAP.md](KNOWN_LIMITATIONS_ROADMAP.md) | Honest limits and future work |

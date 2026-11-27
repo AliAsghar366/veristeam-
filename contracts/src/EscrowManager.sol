@@ -2,6 +2,7 @@
 pragma solidity ^0.8.20;
 
 import {Operable, ReentrancyGuard} from "./lib/Common.sol";
+import {IERC20Minimal} from "./interfaces/IERC20Minimal.sol";
 
 /// @title EscrowManager
 /// @notice Holds native-asset deposits for agent tasks and enforces the escrow lifecycle:
@@ -12,7 +13,11 @@ import {Operable, ReentrancyGuard} from "./lib/Common.sol";
 /// A provider can never release funds by claiming completion: release requires the
 /// operator-driven VERIFIED -> SETTLEMENT_AUTHORIZED transition. Operators can only
 /// drive state; funds only ever go to the recorded payer / provider.
-/// Use testnet assets only for the hackathon prototype.
+///
+/// Assets: the chain's native coin (AVAX on Avalanche) when `token == address(0)`, or an ERC-20
+/// (e.g. Fuji test USDC). ERC-20 deposits are pulled with transferFrom (the payer must approve first)
+/// and fee-on-transfer / rebasing tokens are rejected by an exact balance-delta check.
+/// Every escrow is associated with a backend task id. Use testnet assets only for the hackathon prototype.
 contract EscrowManager is Operable, ReentrancyGuard {
     enum Status {
         NONE,
@@ -33,6 +38,8 @@ contract EscrowManager is Operable, ReentrancyGuard {
     struct Escrow {
         address payer;
         address provider;
+        address token; // address(0) = native coin
+        bytes32 taskId;
         uint256 amount;
         uint256 released;
         uint256 refunded;
@@ -52,9 +59,16 @@ contract EscrowManager is Operable, ReentrancyGuard {
     uint64 public disputeWindow;
 
     event EscrowCreated(
-        bytes32 indexed id, address indexed payer, address indexed provider, uint256 amount, uint64 deadline, bool streamMode
+        bytes32 indexed id,
+        address indexed payer,
+        address indexed provider,
+        bytes32 taskId,
+        address token,
+        uint256 amount,
+        uint64 deadline,
+        bool streamMode
     );
-    event EscrowFunded(bytes32 indexed id, address indexed payer, uint256 amount);
+    event EscrowFunded(bytes32 indexed id, address indexed payer, address token, uint256 amount);
     event StatusChanged(bytes32 indexed id, Status previous, Status current);
     event PaymentReleased(bytes32 indexed id, address indexed provider, uint256 providerAmount, uint256 payerAmount);
     event PaymentRefunded(bytes32 indexed id, address indexed payer, uint256 amount);
@@ -130,25 +144,36 @@ contract EscrowManager is Operable, ReentrancyGuard {
         return _escrows[id].artifactHash;
     }
 
+    /// @notice Asset and task association of an escrow.
+    function escrowAsset(bytes32 id) external view returns (address token, bytes32 taskId) {
+        Escrow storage e = _escrows[id];
+        return (e.token, e.taskId);
+    }
+
     // ------------------------------------------------------------- lifecycle
 
     function createEscrow(
         bytes32 id,
+        bytes32 taskId,
         address payer,
         address provider,
+        address token,
         uint256 amount,
         uint64 deadline,
         bool streamMode
     ) external onlyOperator whenNotPaused {
-        if (id == bytes32(0) || payer == address(0) || provider == address(0) || payer == provider) {
+        if (id == bytes32(0) || taskId == bytes32(0) || payer == address(0) || provider == address(0) || payer == provider) {
             revert InvalidArgument();
         }
         if (amount == 0 || deadline <= block.timestamp) revert InvalidArgument();
         if (_escrows[id].status != Status.NONE) revert EscrowExists();
 
+        if (token != address(0) && token.code.length == 0) revert InvalidArgument(); // not a contract
         _escrows[id] = Escrow({
             payer: payer,
             provider: provider,
+            token: token,
+            taskId: taskId,
             amount: amount,
             released: 0,
             refunded: 0,
@@ -158,19 +183,26 @@ contract EscrowManager is Operable, ReentrancyGuard {
             streamMode: streamMode,
             artifactHash: bytes32(0)
         });
-        emit EscrowCreated(id, payer, provider, amount, deadline, streamMode);
+        emit EscrowCreated(id, payer, provider, taskId, token, amount, deadline, streamMode);
         emit StatusChanged(id, Status.NONE, Status.CREATED);
     }
 
-    /// @notice Payer deposits exactly the agreed amount. Only the recorded payer may fund.
+    /// @notice Payer deposits exactly the agreed amount (native: send value; ERC-20: approve first). Only the recorded payer may fund.
     function fund(bytes32 id) external payable nonReentrant whenNotPaused {
         Escrow storage e = _get(id);
         if (msg.sender != e.payer) revert NotAuthorized();
         if (e.status != Status.CREATED) revert InvalidTransition(e.status);
-        if (msg.value != e.amount) revert WrongAmount();
         if (block.timestamp >= e.deadline) revert DeadlinePassed();
+        if (e.token == address(0)) {
+            if (msg.value != e.amount) revert WrongAmount();
+        } else {
+            if (msg.value != 0) revert WrongAmount();
+            uint256 before_ = IERC20Minimal(e.token).balanceOf(address(this));
+            _tokenCall(e.token, abi.encodeWithSelector(0x23b872dd, msg.sender, address(this), e.amount)); // transferFrom
+            if (IERC20Minimal(e.token).balanceOf(address(this)) - before_ != e.amount) revert WrongAmount(); // fee-on-transfer
+        }
         _setStatus(id, e, Status.FUNDED);
-        emit EscrowFunded(id, msg.sender, msg.value);
+        emit EscrowFunded(id, msg.sender, e.token, e.amount);
     }
 
     /// @notice Cancels an escrow that was never funded (payer or operator). Nothing is held, nothing moves.
@@ -230,8 +262,8 @@ contract EscrowManager is Operable, ReentrancyGuard {
         emit PaymentReleased(id, e.provider, providerAmount, payerAmount);
 
         // interactions
-        _send(e.provider, providerAmount);
-        _send(e.payer, payerAmount);
+        _send(e.token, e.provider, providerAmount);
+        _send(e.token, e.payer, payerAmount);
     }
 
     /// @notice Returns the unreleased balance to the payer when:
@@ -254,7 +286,7 @@ contract EscrowManager is Operable, ReentrancyGuard {
         e.refunded += amount;
         _setStatus(id, e, Status.REFUNDED);
         emit PaymentRefunded(id, e.payer, amount);
-        _send(e.payer, amount);
+        _send(e.token, e.payer, amount);
     }
 
     function openDispute(bytes32 id, bytes32 reason) external whenNotPaused {
@@ -284,8 +316,8 @@ contract EscrowManager is Operable, ReentrancyGuard {
         emit DisputeResolved(id, providerAmount, payerAmount);
         if (payerAmount > 0) emit PaymentRefunded(id, e.payer, payerAmount);
 
-        _send(e.provider, providerAmount);
-        _send(e.payer, payerAmount);
+        _send(e.token, e.provider, providerAmount);
+        _send(e.token, e.payer, payerAmount);
     }
 
     /// @notice Called by PaymentStream to pay a settled checkpoint to the provider.
@@ -300,7 +332,7 @@ contract EscrowManager is Operable, ReentrancyGuard {
         if (amount == 0 || amount > e.amount - e.released - e.refunded) revert ExceedsEscrow();
         e.released += amount;
         emit StreamPayout(id, e.provider, amount);
-        _send(e.provider, amount);
+        _send(e.token, e.provider, amount);
     }
 
     // ------------------------------------------------------------- internals
@@ -317,9 +349,19 @@ contract EscrowManager is Operable, ReentrancyGuard {
         emit StatusChanged(id, previous, next);
     }
 
-    function _send(address to, uint256 amount) private {
+    function _send(address token, address to, uint256 amount) private {
         if (amount == 0) return;
-        (bool ok,) = to.call{value: amount}("");
-        if (!ok) revert TransferFailed();
+        if (token == address(0)) {
+            (bool ok,) = to.call{value: amount}("");
+            if (!ok) revert TransferFailed();
+        } else {
+            _tokenCall(token, abi.encodeWithSelector(0xa9059cbb, to, amount)); // transfer
+        }
+    }
+
+    /// @dev Low-level ERC-20 call tolerant of tokens that return nothing (USDT-style) but strict on `false`.
+    function _tokenCall(address token, bytes memory data) private {
+        (bool ok, bytes memory ret) = token.call(data);
+        if (!ok || (ret.length != 0 && !abi.decode(ret, (bool)))) revert TransferFailed();
     }
 }

@@ -40,14 +40,18 @@ pytest                                     # add TEST_DATABASE_URL=postgresql+ps
 
 Make a developer an admin (needed to resolve disputes): `python -m app.cli promote-admin you@example.com`.
 
-## Going on-chain (Base Sepolia, testnet only)
+## Going on-chain: Avalanche Fuji (testnet only)
+
+The hackathon network is **Avalanche Fuji C-Chain** (chain id 43113 / 0xA869, native AVAX, optional Fuji test USDC). Network settings are environment variables (`CHAIN_ID`, `CHAIN_RPC_URL`, `EXPLORER_URL`, `NATIVE_CURRENCY`, `ERC20_TOKENS`, ...), never hard-coded. Contracts compile for the **Cancun** EVM with solc pinned to 0.8.24.
+Full instructions, faucet steps, the demonstration runbook and the deployment status are in [`documentation/AVALANCHE_FUJI.md`](documentation/AVALANCHE_FUJI.md).
 
 ```bash
-python scripts/compile_contracts.py        # regenerates app/blockchain/abi/*.json from contracts/src
-export DEPLOYER_PRIVATE_KEY=0x… OPERATOR_ADDRESS=0x…   # funded testnet keys; never commit
-python scripts/deploy_contracts.py         # prints the CHAIN_MODE=web3 .env block (addresses, chain id)
-# set OPERATOR_PRIVATE_KEY (and optionally ARBITER_PRIVATE_KEY) via your secret manager, then:
-python -m app.workers.listener             # event sync + reconciliation (or RUN_EVENT_LISTENER=true)
+python scripts/compile_contracts.py                      # ABIs -> app/blockchain/abi, shared/abi, frontend
+export DEPLOYER_PRIVATE_KEY=0x… OPERATOR_ADDRESS=0x…     # funded Fuji testnet keys (faucet AVAX); never commit
+python scripts/deploy_contracts.py --dry-run             # preflight: chain id, balance, gas estimate
+python scripts/deploy_contracts.py                       # tests -> deploy -> verify -> deployments/43113.json
+python scripts/verify_deployment.py                      # read-only re-check against the live chain
+python scripts/fuji_demo.py --amount 0.001               # real escrow lifecycle with explorer links
 ```
 
 ## How the protocol works

@@ -28,7 +28,7 @@ export interface Task {
 }
 export interface Escrow {
   id: string; task_id: string; contract_address: string; chain_id: number; onchain_id: string; payer_wallet: string; provider_wallet: string;
-  currency: string; deposit_amount: string; deposit_amount_base_units: string; released_amount: string; refunded_amount: string;
+  currency: string; token_address: string | null; deposit_amount: string; deposit_amount_base_units: string; released_amount: string; refunded_amount: string;
   payment_mode: "fixed" | "stream"; status: EscrowStatus; deadline: string; created_at: string; updated_at: string;
 }
 export interface TransactionRequest { to: string; data: string; value: string; chain_id: number }
@@ -37,7 +37,7 @@ export interface Tx {
   chain_id: number; transaction_type: string; amount: string | null; status: TxStatus; error: string | null; block_number: number | null; created_at: string;
   sender: string | null; receiver: string | null; token: string;
 }
-export interface EscrowAction { escrow: Escrow; transaction: Tx | null; transaction_request: TransactionRequest | null }
+export interface EscrowAction { escrow: Escrow; transaction: Tx | null; transaction_request: TransactionRequest | null; approval_request: TransactionRequest | null }
 export interface Stream {
   id: string; escrow_id: string; payer_agent_id: string; provider_agent_id: string; currency: string; unit: string; rate: string;
   unit_prices: Record<string, string>; authorized_limit: string; consumed_amount: string; settled_amount: string; remaining_amount: string;
@@ -56,7 +56,16 @@ export interface Overview {
   streams: { total: number; active: number; consumed: string; settled: string };
   verifications: { total: number; verified: number; rejected: number; success_rate: number | null };
 }
-export interface Meta { chain_mode: "mock" | "web3"; chain_id: number; chain_name: string; explorer_tx_url: string; contracts: Record<string, string>; currency: string }
+export interface DeploymentRecord {
+  chain_id: number; deployer: string; operator: string; arbiter: string; deployed_at: number;
+  contracts: Record<string, { address: string; deployment_tx: string; block: number; explorer: string; deployment_tx_explorer: string }>;
+}
+export interface Meta {
+  chain_mode: "mock" | "web3"; chain_id: number; chain_id_hex: string; chain_name: string; is_testnet: boolean; rpc_url: string;
+  explorer_url: string; explorer_tx_url: string; explorer_address_url: string; currency: string;
+  native_currency: { symbol: string; decimals: number }; tokens: { symbol: string; address: string; decimals: number }[];
+  faucets: { native: string; usdc: string; note: string }; contracts: Record<string, string>; contracts_configured: boolean; deployment: DeploymentRecord | null;
+}
 export interface RealtimeEvent { event_id: string; type: string; resource_id: string; timestamp: string; status: string | null; sequence: number; data: Record<string, unknown> }
 
 export interface LedgerEntry { id: string; stream_id: string; event_type: "usage" | "settlement" | "adjustment"; amount: string; quantity: string | null; resource: string | null; idempotency_key: string; meta: Record<string, unknown>; created_at: string }

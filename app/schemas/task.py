@@ -5,6 +5,7 @@ from typing import Any, Literal
 
 from pydantic import Field, field_validator
 
+from app.core.config import get_settings
 from app.schemas.common import Amount, Schema
 
 
@@ -14,7 +15,7 @@ class TaskCreate(Schema):
     provider_agent_id: str | None = None  # omitted -> backend discovers the cheapest matching provider
     service_type: str = Field(min_length=2, max_length=80)
     maximum_budget: Amount
-    currency: str = "ETH"
+    currency: str = Field(default_factory=lambda: get_settings().native_currency)
     verification_required: bool = True
     deadline: datetime
     payment_mode: Literal["fixed", "stream"] = "fixed"

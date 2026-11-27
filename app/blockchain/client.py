@@ -1,6 +1,6 @@
 """Chain access behind one stable internal interface.
 
-`Web3ChainClient` talks to a real RPC node (Base Sepolia) with web3.py.
+`Web3ChainClient` talks to a real RPC node (Avalanche Fuji) with web3.py.
 `MockChainClient` is an in-process simulation of the same contract rules for development and tests.
 Both return identical event / receipt shapes so everything above this layer is oblivious.
 """
@@ -43,6 +43,7 @@ class ChainClient(Protocol):
     def get_receipt(self, tx_hash: str) -> dict | None: ...
     def get_events(self, from_block: int, to_block: int) -> list[RawEvent]: ...
     def get_escrow_state(self, onchain_id: str) -> dict | None: ...
+    def token_allowance(self, token: str, owner: str, spender: str) -> int: ...
     def now(self) -> int: ...
 
 
@@ -230,6 +231,10 @@ class Web3ChainClient:
 
         return self._wrap(go)
 
+    def token_allowance(self, token: str, owner: str, spender: str) -> int:
+        erc20 = self.w3.eth.contract(address=token, abi=C.ERC20_ABI)
+        return int(self._wrap(lambda: erc20.functions.allowance(owner, spender).call()))
+
     def get_escrow_state(self, onchain_id: str) -> dict | None:
         def go():
             payer, provider, amount, released, refunded, deadline, status, stream_mode = (
@@ -259,6 +264,8 @@ class _MockEscrow:
     amount: int
     deadline: int
     stream_mode: bool
+    token: str = ""  # "" = native coin
+    task_id: str = ""
     status: int = _CREATED
     released: int = 0
     refunded: int = 0
@@ -277,7 +284,7 @@ class _MockStream:
 @dataclass
 class MockChainClient:
     simulates_wallets = True  # can act as any payer wallet (dev convenience only)
-    chain_id: int = 84532
+    chain_id: int = 43113
     dispute_window: int = 86400
     operator: str = field(default_factory=lambda: to_checksum_address(keccak(text="operator")[-20:]))
     arbiter: str = field(default_factory=lambda: to_checksum_address(keccak(text="arbiter")[-20:]))
@@ -299,6 +306,8 @@ class MockChainClient:
         self._tx_counter = 0
         self._pending_logs: list[tuple[str, str, dict]] = []
         self.balances: dict[str, int] = {}
+        self.token_balances: dict[tuple[str, str], int] = {}
+        self.allowances: dict[tuple[str, str, str], int] = {}
         self.hash_overrides: dict[int, str] = {}  # test hook to simulate reorgs
 
     # -- test controls
@@ -384,20 +393,38 @@ class MockChainClient:
         import copy
 
         return copy.deepcopy(
-            (self._escrows, self._streams, self._allocated, self._verifications, self._exec_used, self._artifact_task, self._agents, self.balances)
+            (self._escrows, self._streams, self._allocated, self._verifications, self._exec_used, self._artifact_task, self._agents, self.balances, self.token_balances, self.allowances)
         )
 
     def _restore(self, snap) -> None:
-        (self._escrows, self._streams, self._allocated, self._verifications, self._exec_used, self._artifact_task, self._agents, self.balances) = snap
+        (self._escrows, self._streams, self._allocated, self._verifications, self._exec_used, self._artifact_task, self._agents, self.balances, self.token_balances, self.allowances) = snap
 
     # -- helpers
     def _op(self, sender: str) -> None:
         if sender != self.operator:
             raise ChainRevert("NotOperator")
 
-    def _pay(self, to: str, amount: int) -> None:
-        if amount:
+    def _pay(self, to: str, amount: int, token: str = "") -> None:
+        if not amount:
+            return
+        if token:
+            self.token_balances[(token, to)] = self.token_balances.get((token, to), 0) + amount
+        else:
             self.balances[to] = self.balances.get(to, 0) + amount
+
+    def token_allowance(self, token: str, owner: str, spender: str) -> int:
+        self._check()
+        return self.allowances.get((token, owner, "escrow"), 0)
+
+    # test / dev helpers acting as the token contract
+    def mint(self, token: str, to: str, amount: int) -> None:
+        self.token_balances[(token, to)] = self.token_balances.get((token, to), 0) + amount
+
+    def _ERC20_approve(self, sender, value, token, spender, amount):
+        self.allowances[(token, sender, "escrow")] = amount
+
+    def _ERC20_mint(self, sender, value, token, to, amount):
+        self.mint(token, to, amount)
 
     def _esc(self, eid: str) -> _MockEscrow:
         e = self._escrows.get(eid)
@@ -411,14 +438,15 @@ class MockChainClient:
         self._emit(C.ESCROW_MANAGER, "StatusChanged", {"id": eid, "previous": prev, "current": nxt})
 
     # -- EscrowManager
-    def _EscrowManager_createEscrow(self, sender, value, eid, payer, provider, amount, deadline, stream_mode):
+    def _EscrowManager_createEscrow(self, sender, value, eid, task_id, payer, provider, token, amount, deadline, stream_mode):
         self._op(sender)
-        if payer == provider or amount == 0 or deadline <= self.now():
+        token = "" if token == "0x" + "00" * 20 else token
+        if payer == provider or amount == 0 or deadline <= self.now() or task_id == "0x" + "00" * 32:
             raise ChainRevert("InvalidArgument")
         if eid in self._escrows:
             raise ChainRevert("EscrowExists")
-        self._escrows[eid] = _MockEscrow(payer, provider, amount, deadline, stream_mode, status_at=self.now())
-        self._emit(C.ESCROW_MANAGER, "EscrowCreated", {"id": eid, "payer": payer, "provider": provider, "amount": amount, "deadline": deadline, "streamMode": stream_mode})
+        self._escrows[eid] = _MockEscrow(payer, provider, amount, deadline, stream_mode, token=token, task_id=task_id, status_at=self.now())
+        self._emit(C.ESCROW_MANAGER, "EscrowCreated", {"id": eid, "payer": payer, "provider": provider, "taskId": task_id, "token": token or "0x" + "00" * 20, "amount": amount, "deadline": deadline, "streamMode": stream_mode})
         self._emit(C.ESCROW_MANAGER, "StatusChanged", {"id": eid, "previous": 0, "current": _CREATED})
 
     def _EscrowManager_fund(self, sender, value, eid):
@@ -427,12 +455,19 @@ class MockChainClient:
             raise ChainRevert("NotAuthorized")
         if e.status != _CREATED:
             raise ChainRevert("InvalidTransition")
-        if value != e.amount:
-            raise ChainRevert("WrongAmount")
         if self.now() >= e.deadline:
             raise ChainRevert("DeadlinePassed")
+        if e.token:
+            if value != 0:
+                raise ChainRevert("WrongAmount")
+            if self.allowances.get((e.token, sender, "escrow"), 0) < e.amount or self.token_balances.get((e.token, sender), 0) < e.amount:
+                raise ChainRevert("TransferFailed")
+            self.allowances[(e.token, sender, "escrow")] -= e.amount
+            self.token_balances[(e.token, sender)] -= e.amount
+        elif value != e.amount:
+            raise ChainRevert("WrongAmount")
         self._set(eid, e, _FUNDED)
-        self._emit(C.ESCROW_MANAGER, "EscrowFunded", {"id": eid, "payer": sender, "amount": value})
+        self._emit(C.ESCROW_MANAGER, "EscrowFunded", {"id": eid, "payer": sender, "token": e.token or "0x" + "00" * 20, "amount": e.amount})
 
     def _EscrowManager_cancel(self, sender, value, eid):
         e = self._esc(eid)
@@ -484,8 +519,8 @@ class MockChainClient:
         e.refunded += payer
         self._set(eid, e, _RELEASED)
         self._emit(C.ESCROW_MANAGER, "PaymentReleased", {"id": eid, "provider": e.provider, "providerAmount": prov, "payerAmount": payer})
-        self._pay(e.provider, prov)
-        self._pay(e.payer, payer)
+        self._pay(e.provider, prov, e.token)
+        self._pay(e.payer, payer, e.token)
 
     def _EscrowManager_refund(self, sender, value, eid):
         e = self._esc(eid)
@@ -503,7 +538,7 @@ class MockChainClient:
         e.refunded += amount
         self._set(eid, e, _REFUNDED)
         self._emit(C.ESCROW_MANAGER, "PaymentRefunded", {"id": eid, "payer": e.payer, "amount": amount})
-        self._pay(e.payer, amount)
+        self._pay(e.payer, amount, e.token)
 
     def _EscrowManager_openDispute(self, sender, value, eid, reason):
         e = self._esc(eid)
@@ -530,8 +565,8 @@ class MockChainClient:
         self._emit(C.ESCROW_MANAGER, "DisputeResolved", {"id": eid, "providerAmount": provider_amount, "payerAmount": payer_amount})
         if payer_amount:
             self._emit(C.ESCROW_MANAGER, "PaymentRefunded", {"id": eid, "payer": e.payer, "amount": payer_amount})
-        self._pay(e.provider, provider_amount)
-        self._pay(e.payer, payer_amount)
+        self._pay(e.provider, provider_amount, e.token)
+        self._pay(e.payer, payer_amount, e.token)
 
     # -- PaymentStream
     def _PaymentStream_createStream(self, sender, value, sid, eid, rate, limit):
@@ -574,7 +609,7 @@ class MockChainClient:
             raise ChainRevert("ExceedsEscrow")
         e.released += delta
         self._emit(C.ESCROW_MANAGER, "StreamPayout", {"id": s.escrow_id, "provider": e.provider, "amount": delta})
-        self._pay(e.provider, delta)
+        self._pay(e.provider, delta, e.token)
 
     def _PaymentStream_stopStream(self, sender, value, sid):
         s = self._streams.get(sid)

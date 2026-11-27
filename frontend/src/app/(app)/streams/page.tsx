@@ -4,6 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Amount, Button, Card, DataTable, EmptyState, Field, Input, Modal, Mono, PageHeader, QueryBoundary, Select, StatusBadge } from "@/components/ui";
 import { useEscrows, useLedger, useStreams } from "@/hooks/queries";
+import { useCurrency } from "@/hooks/useCurrency";
 import { useAction } from "@/hooks/useAction";
 import { streamSchema } from "@/schemas/forms";
 import { streamService } from "@/services";
@@ -15,21 +16,24 @@ type SF = { escrow: string; limit: string; rate: string; unit: string; duration:
 function CreateStream({ open, onClose }: { open: boolean; onClose: () => void }) {
   const escrows = useEscrows();
   const { register, handleSubmit, formState: { errors } } = useForm<SF>({ resolver: zodResolver(streamSchema) as never, defaultValues: { unit: "second", duration: 0 } as never });
+  const { native } = useCurrency();
   const create = useAction((v: SF) => streamService.create({ escrow_id: v.escrow, authorized_limit: v.limit, rate: v.rate, unit: v.unit, duration_seconds: Number(v.duration) || undefined }), { success: "Stream started", onSuccess: onClose });
+  const [selEscrow, setSelEscrow] = useState("");
   const eligible = (escrows.data?.items ?? []).filter((e) => e.payment_mode === "stream" && ["FUNDED", "TASK_IN_PROGRESS", "AWAITING_VERIFICATION"].includes(e.status));
+  const cur = eligible.find((e) => e.id === selEscrow)?.currency ?? native;
   return (
     <Modal open={open} onClose={onClose} title="Start payment stream">
       <form onSubmit={handleSubmit((v) => create.mutate(v))} className="grid gap-4" noValidate>
         <Field id="escrow" label="Funded streaming escrow" error={errors.escrow?.message} hint={eligible.length === 0 ? "None available: create a task with 'Streamed usage' and fund its escrow first." : undefined}>
-          <Select id="escrow" {...register("escrow")}><option value="">Choose…</option>{eligible.map((e) => <option key={e.id} value={e.id}>{e.id.slice(0, 14)}… · {e.deposit_amount} {e.currency}</option>)}</Select>
+          <Select id="escrow" {...register("escrow", { onChange: (e) => setSelEscrow(e.target.value) })}><option value="">Choose…</option>{eligible.map((e) => <option key={e.id} value={e.id}>{e.id.slice(0, 14)}… · {e.deposit_amount} {e.currency}</option>)}</Select>
         </Field>
-        <Field id="limit" label="Authorized limit (ETH)" error={errors.limit?.message}><Input id="limit" inputMode="decimal" {...register("limit")} /></Field>
+        <Field id="limit" label={`Authorized limit (${cur})`} error={errors.limit?.message}><Input id="limit" inputMode="decimal" {...register("limit")} /></Field>
         <div className="grid grid-cols-2 gap-3">
-          <Field id="rate" label="Rate (ETH per unit)" error={errors.rate?.message}><Input id="rate" inputMode="decimal" {...register("rate")} /></Field>
+          <Field id="rate" label={`Rate (${cur} per unit)`} error={errors.rate?.message}><Input id="rate" inputMode="decimal" {...register("rate")} /></Field>
           <Field id="unit" label="Unit" error={errors.unit?.message}><Input id="unit" {...register("unit")} /></Field>
         </div>
         <div className="grid grid-cols-2 gap-3">
-          <Field id="token" label="Token" hint="ETH is the only supported token."><Select id="token" disabled defaultValue="ETH"><option value="ETH">ETH</option></Select></Field>
+          <Field id="token" label="Token" hint="Set by the escrow's asset."><Select id="token" disabled value={cur}><option value={cur}>{cur}</option></Select></Field>
           <Field id="duration" label="Duration cap" error={errors.duration?.message}>
             <Select id="duration" {...register("duration")}><option value={0}>No time cap</option><option value={3600}>1 hour</option><option value={86400}>24 hours</option><option value={604800}>7 days</option></Select>
           </Field>
@@ -76,7 +80,7 @@ function StreamDetail({ s, onClose }: { s: Stream; onClose: () => void }) {
       <div className="mt-6">
         <h3 className="mb-2 font-display text-sm font-semibold">Accrual and settlement history</h3>
         <div className="max-h-56 overflow-y-auto" data-testid="ledger">
-          <table className="w-full text-xs" aria-label="Stream ledger"><thead><tr className="text-left text-muted"><th className="py-1.5 font-medium">Type</th><th className="font-medium">Amount (ETH)</th><th className="font-medium">Detail</th><th className="text-right font-medium">When</th></tr></thead>
+          <table className="w-full text-xs" aria-label="Stream ledger"><thead><tr className="text-left text-muted"><th className="py-1.5 font-medium">Type</th><th className="font-medium">Amount</th><th className="font-medium">Detail</th><th className="text-right font-medium">When</th></tr></thead>
             <tbody className="[&>tr]:border-t [&>tr]:border-white/10">{(ledger.data?.items ?? []).map((e) => (
               <tr key={e.id}><td className="py-1.5"><span className={e.event_type === "settlement" ? "text-cyan" : "text-violet-300"}>{e.event_type === "settlement" ? "on-chain settlement" : e.event_type === "usage" ? "off-chain usage" : e.event_type}</span></td><td className="num">{e.amount}</td><td className="font-mono text-muted">{e.quantity ? `${e.quantity} ${s.unit}` : e.resource ?? ""}</td><td className="text-right text-muted">{timeAgo(e.created_at)}</td></tr>))}
               {(ledger.data?.items ?? []).length === 0 && <tr><td colSpan={4} className="py-4 text-center text-muted">No entries yet.</td></tr>}</tbody></table>

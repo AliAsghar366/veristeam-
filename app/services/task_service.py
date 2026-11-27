@@ -77,7 +77,9 @@ def _pick_provider(db: Session, payer: Agent, service_type: str, budget: int, cu
     for a in candidates:
         pm = a.pricing_model or {}
         price = pm.get("fixed_price") or pm.get("rate")
-        p = parse_amount(price, pm.get("currency", "ETH"), allow_zero=True) if price else 0
+        if (pm.get("currency") or get_settings().native_currency) != currency:
+            continue  # prices in another asset are not comparable
+        p = parse_amount(price, currency, allow_zero=True) if price else 0
         if p <= budget:
             priced.append((p, a))
     if not priced:

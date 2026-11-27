@@ -17,6 +17,8 @@ from app.blockchain import contracts as C
 ROOT = Path(__file__).resolve().parents[2]
 WEI = 10**15
 DAY = 86400
+ZERO = "0x" + "00" * 20
+TOKEN_UNIT = 10**6
 
 # EscrowManager.Status
 CREATED, FUNDED, IN_PROGRESS, AWAITING, VERIFIED, AUTHORIZED, RELEASED, REJECTED, DISPUTED, RESOLUTION, REFUNDED, CANCELLED = range(1, 13)
@@ -74,9 +76,9 @@ def evm():
 
     ctx.revert_name = revert_name
 
-    def new_escrow(eid="e1", amount=WEI, stream=False, deadline=None):
+    def new_escrow(eid="e1", amount=WEI, stream=False, deadline=None, token=ZERO):
         id_ = b32(eid)
-        ctx.escrow.functions.createEscrow(id_, ctx.payer, ctx.provider, amount, deadline or now() + 7 * DAY, stream).transact({"from": ctx.operator})
+        ctx.escrow.functions.createEscrow(id_, b32("task-" + eid), ctx.payer, ctx.provider, token, amount, deadline or now() + 7 * DAY, stream).transact({"from": ctx.operator})
         return id_
 
     def fund(id_, amount=WEI):
@@ -150,15 +152,15 @@ def test_invalid_transitions(evm):
     evm.escrow.functions.startTask(id_).transact(op)
     assert evm.revert_name(evm.escrow.functions.startTask, id_, frm=evm.operator) == "InvalidTransition"
     assert evm.revert_name(evm.escrow.functions.recordVerification, id_, True, frm=evm.operator) == "InvalidTransition"
-    assert evm.revert_name(evm.escrow.functions.createEscrow, id_, evm.payer, evm.provider, 1, evm.now() + 100, False, frm=evm.operator) == "EscrowExists"
+    assert evm.revert_name(evm.escrow.functions.createEscrow, id_, b32("t"), evm.payer, evm.provider, ZERO, 1, evm.now() + 100, False, frm=evm.operator) == "EscrowExists"
     assert evm.revert_name(evm.escrow.functions.startTask, b32("nope"), frm=evm.operator) == "UnknownEscrow"
 
 
 def test_createEscrow_validation_and_access(evm):
-    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), evm.payer, evm.provider, WEI, evm.now() + 99, False, frm=evm.stranger) == "NotOperator"
-    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), evm.payer, evm.payer, WEI, evm.now() + 99, False, frm=evm.operator) == "InvalidArgument"
-    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), evm.payer, evm.provider, 0, evm.now() + 99, False, frm=evm.operator) == "InvalidArgument"
-    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), evm.payer, evm.provider, WEI, evm.now() - 1, False, frm=evm.operator) == "InvalidArgument"
+    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), b32("t"), evm.payer, evm.provider, ZERO, WEI, evm.now() + 99, False, frm=evm.stranger) == "NotOperator"
+    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), b32("t"), evm.payer, evm.payer, ZERO, WEI, evm.now() + 99, False, frm=evm.operator) == "InvalidArgument"
+    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), b32("t"), evm.payer, evm.provider, ZERO, 0, evm.now() + 99, False, frm=evm.operator) == "InvalidArgument"
+    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("a"), b32("t"), evm.payer, evm.provider, ZERO, WEI, evm.now() - 1, False, frm=evm.operator) == "InvalidArgument"
 
 
 def test_refund_after_deadline_and_rejection_window(evm):
@@ -218,11 +220,11 @@ def test_pause_blocks_state_changes(evm):
 
 
 def test_reentrancy_cannot_double_pay(evm):
-    art = solcx.compile_files([str(ROOT / "contracts/test/ReentrantReceiver.sol")], output_values=["abi", "bin"], solc_version="0.8.24", evm_version="paris")
+    art = solcx.compile_files([str(ROOT / "contracts/test/ReentrantReceiver.sol")], output_values=["abi", "bin"], solc_version="0.8.24", evm_version="cancun")
     abi, bytecode = next((v["abi"], "0x" + v["bin"]) for k, v in art.items() if k.endswith(":ReentrantReceiver"))
     attacker = evm.deploy("ReentrantReceiver", evm.escrow.address, abi=abi, bytecode=bytecode)
     id_ = b32("evil")
-    evm.escrow.functions.createEscrow(id_, evm.payer, attacker.address, WEI, evm.now() + DAY, False).transact({"from": evm.operator})
+    evm.escrow.functions.createEscrow(id_, b32("t"), evm.payer, attacker.address, ZERO, WEI, evm.now() + DAY, False).transact({"from": evm.operator})
     evm.fund(id_)
     # bystander escrow holding extra funds that a successful re-entrancy could drain
     other = evm.new_escrow("bystander", amount=5 * WEI)
@@ -312,3 +314,77 @@ def test_cancel_only_unfunded_by_payer_or_operator(evm):
     evm.fund(funded)
     assert evm.revert_name(evm.escrow.functions.cancel, funded, frm=evm.payer) == "InvalidTransition"  # funds can never be stranded
     assert evm.bal(evm.escrow.address) == WEI
+
+
+# ------------------------------------------------------------------ ERC-20 escrows, task association, Cancun target
+@pytest.fixture
+def token(evm):
+    art = solcx.compile_files([str(ROOT / "contracts/test/MockERC20.sol")], output_values=["abi", "bin"], solc_version="0.8.24", evm_version="cancun")
+    abi, bytecode = next((v["abi"], "0x" + v["bin"]) for k, v in art.items() if k.endswith(":MockERC20"))
+    t = evm.deploy("MockERC20", abi=abi, bytecode=bytecode)
+    t.functions.mint(evm.payer, 100 * TOKEN_UNIT).transact({"from": evm.owner})
+    return t
+
+
+def test_erc20_escrow_full_lifecycle(evm, token):
+    amount = 25 * TOKEN_UNIT
+    id_ = evm.new_escrow("tok1", amount=amount, token=token.address)
+    assert evm.escrow.functions.escrowAsset(id_).call() == [token.address, b32("task-tok1")]  # task association + asset recorded
+    # no approval -> transferFrom fails, nothing is locked
+    assert evm.revert_name(evm.escrow.functions.fund, id_, frm=evm.payer) == "TransferFailed"
+    token.functions.approve(evm.escrow.address, amount).transact({"from": evm.payer})
+    assert evm.revert_name(evm.escrow.functions.fund, id_, frm=evm.payer, value=1) == "WrongAmount"  # native value with a token escrow
+    evm.escrow.functions.fund(id_).transact({"from": evm.payer})
+    assert token.functions.balanceOf(evm.escrow.address).call() == amount
+    assert token.functions.balanceOf(evm.payer).call() == 75 * TOKEN_UNIT
+    evm.to_authorized(id_)
+    evm.escrow.functions.release(id_).transact({"from": evm.operator})
+    assert token.functions.balanceOf(evm.provider).call() == amount and token.functions.balanceOf(evm.escrow.address).call() == 0
+    assert evm.revert_name(evm.escrow.functions.release, id_, frm=evm.operator) == "InvalidTransition"
+
+
+def test_erc20_refund_and_dispute_return_the_token(evm, token):
+    amount = 10 * TOKEN_UNIT
+    id_ = evm.new_escrow("tok2", amount=amount, token=token.address, deadline=evm.now() + DAY)
+    token.functions.approve(evm.escrow.address, amount).transact({"from": evm.payer})
+    evm.escrow.functions.fund(id_).transact({"from": evm.payer})
+    evm.warp(DAY + 5)
+    evm.escrow.functions.refund(id_).transact({"from": evm.operator})
+    assert token.functions.balanceOf(evm.payer).call() == 100 * TOKEN_UNIT
+
+    id2 = evm.new_escrow("tok3", amount=amount, token=token.address)
+    token.functions.approve(evm.escrow.address, amount).transact({"from": evm.payer})
+    evm.escrow.functions.fund(id2).transact({"from": evm.payer})
+    evm.escrow.functions.startTask(id2).transact({"from": evm.operator})
+    evm.escrow.functions.openDispute(id2, b32("why")).transact({"from": evm.payer})
+    evm.escrow.functions.resolveDispute(id2, 4 * TOKEN_UNIT).transact({"from": evm.owner})
+    assert token.functions.balanceOf(evm.provider).call() == 4 * TOKEN_UNIT
+    assert token.functions.balanceOf(evm.payer).call() == 96 * TOKEN_UNIT
+
+
+def test_erc20_rejects_fee_on_transfer_and_false_returning_tokens(evm, token):
+    amount = 10 * TOKEN_UNIT
+    id_ = evm.new_escrow("tok4", amount=amount, token=token.address)
+    token.functions.approve(evm.escrow.address, amount).transact({"from": evm.payer})
+    token.functions.setFeeBps(100).transact({"from": evm.owner})  # 1% fee: the escrow would be under-collateralised
+    assert evm.revert_name(evm.escrow.functions.fund, id_, frm=evm.payer) == "WrongAmount"
+    assert evm.status(id_) == CREATED
+    token.functions.setFeeBps(0).transact({"from": evm.owner})
+    token.functions.setReturnFalse(True).transact({"from": evm.owner})
+    assert evm.revert_name(evm.escrow.functions.fund, id_, frm=evm.payer) == "TransferFailed"
+    assert evm.status(id_) == CREATED
+
+
+def test_escrow_creation_requires_task_and_a_real_token_contract(evm):
+    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("x"), b"\x00" * 32, evm.payer, evm.provider, ZERO, WEI, evm.now() + 99, False, frm=evm.operator) == "InvalidArgument"
+    eoa = evm.stranger  # an address with no code is not a token
+    assert evm.revert_name(evm.escrow.functions.createEscrow, b32("x"), b32("t"), evm.payer, evm.provider, eoa, WEI, evm.now() + 99, False, frm=evm.operator) == "InvalidArgument"
+
+
+def test_contracts_are_compiled_for_cancun():
+    """Avalanche C-Chain supports Cancun; solc >= 0.8.30 would default to Prague, so the target must be explicit."""
+    for name in C.CONTRACT_NAMES:
+        art = C.load_artifact(name)
+        assert art["evmVersion"] == "cancun", name
+        assert art["solc"].startswith("0.8.24"), name
+    assert 'evm_version = "cancun"' in (ROOT / "contracts" / "foundry.toml").read_text()

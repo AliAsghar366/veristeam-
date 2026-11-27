@@ -51,7 +51,7 @@ def validate_endpoint(endpoint: str | None) -> str | None:
 
 
 def _validate_pricing(pricing: dict) -> dict:
-    cur = pricing.get("currency", "ETH")
+    cur = pricing.get("currency") or get_settings().native_currency
     for key in ("fixed_price", "rate"):
         if pricing.get(key) is not None:
             parse_amount(pricing[key], cur, allow_zero=False)
@@ -68,7 +68,9 @@ def _validate_pricing(pricing: dict) -> dict:
 
 def _validate_permissions(perms: dict) -> dict:
     if perms.get("max_per_task") is not None:
-        parse_amount(perms["max_per_task"], "ETH")
+        parse_amount(perms["max_per_task"], get_settings().native_currency)
+    for cur, v in (perms.get("max_per_task_by_currency") or {}).items():
+        parse_amount(v, cur)
     return perms
 
 
@@ -210,12 +212,12 @@ def discover_services(
         query = query.where(func.lower(Agent.name).like(like) | func.lower(Agent.description).like(like))
     agents = list(db.scalars(query.order_by(Agent.created_at.desc())).all())
     if max_price is not None:
-        cap = parse_amount(max_price, "ETH")
+        cap = parse_amount(max_price, get_settings().native_currency)
         kept = []
         for a in agents:
             pm = a.pricing_model or {}
             price = pm.get("fixed_price") or pm.get("rate")
-            if price is None or parse_amount(price, pm.get("currency", "ETH"), allow_zero=True) <= cap:
+            if price is None or parse_amount(price, pm.get("currency") or get_settings().native_currency, allow_zero=True) <= cap:
                 kept.append(a)
         agents = kept
     return agents[offset : offset + limit], len(agents)

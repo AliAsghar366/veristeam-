@@ -43,6 +43,7 @@ class EscrowOut(Schema):
     payer_wallet: str
     provider_wallet: str
     currency: str
+    token_address: str | None = None  # None = native coin
     deposit_amount: str
     deposit_amount_base_units: str
     released_amount: str
@@ -58,6 +59,7 @@ class EscrowAction(Schema):
     escrow: EscrowOut
     transaction: "TransactionOut | None" = None
     transaction_request: TransactionRequest | None = None
+    approval_request: TransactionRequest | None = None  # ERC-20 escrows: approve the escrow contract first (only when allowance is insufficient)
 
 
 class TransactionOut(Schema):
@@ -75,7 +77,7 @@ class TransactionOut(Schema):
     created_at: str
     sender: str | None = None
     receiver: str | None = None
-    token: str = "ETH"
+    token: str = "AVAX"
 
 
 class DisputeOut(Schema):

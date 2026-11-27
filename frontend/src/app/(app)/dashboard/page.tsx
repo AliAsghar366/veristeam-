@@ -10,6 +10,8 @@ import { Amount, Card, QueryBoundary, Skeleton, StatusBadge } from "@/components
 import { useBalance } from "wagmi";
 import { useAudit, useMeta, useMyAgents, useOverview, useStreams, useTasks, useTransactions } from "@/hooks/queries";
 import { useWallet } from "@/hooks/useWallet";
+import { NetworkPanel } from "@/components/payments/NetworkPanel";
+import { FaucetCard } from "@/components/payments/FaucetCard";
 import { TxLink } from "@/components/payments/TxLink";
 import { netKind } from "@/lib/network";
 import { useActivity } from "@/stores/activity";
@@ -171,13 +173,15 @@ export default function Dashboard() {
         </Card>
       </section>
 
+      <section className="grid gap-5 lg:grid-cols-2" aria-label="Network and test assets"><NetworkPanel /><FaucetCard /></section>
+
       <section className="grid gap-5 lg:grid-cols-[1.2fr_1fr_1fr]">
         <Card><h2 className="mb-2 font-display font-semibold">Transaction Volume</h2><VolumeChart txs={txs.data?.items ?? []} /></Card>
         <Card>
           <h2 className="mb-3 font-display font-semibold">Supported Networks</h2>
           <ul className="grid gap-2 text-sm">
-            <li className="flex items-center justify-between rounded-xl border border-cyan/40 bg-cyan/5 px-3 py-2.5"><span>Base Sepolia</span><span className="text-xs text-success">supported</span></li>
-            {["Base", "Ethereum", "Arbitrum"].map((n) => <li key={n} className="glass-input flex items-center justify-between rounded-xl px-3 py-2.5 text-muted"><span>{n}</span><span className="text-xs">planned</span></li>)}
+            <li className="flex items-center justify-between rounded-xl border border-cyan/40 bg-cyan/5 px-3 py-2.5"><span>Avalanche Fuji C-Chain</span><span className="text-xs text-success">supported (testnet)</span></li>
+            {["Avalanche C-Chain mainnet", "Ethereum", "Arbitrum"].map((n) => <li key={n} className="glass-input flex items-center justify-between rounded-xl px-3 py-2.5 text-muted"><span>{n}</span><span className="text-xs">planned</span></li>)}
           </ul>
         </Card>
         <div className="glass relative overflow-hidden p-5">

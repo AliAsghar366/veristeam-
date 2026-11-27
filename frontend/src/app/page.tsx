@@ -45,9 +45,9 @@ export default function Landing() {
 
       <section className="relative mx-auto grid max-w-7xl items-center gap-6 px-6 pb-20 pt-16 sm:px-10 lg:grid-cols-[1.1fr_1fr]">
         <div className="relative z-10">
-          <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs text-muted"><span className="h-2 w-2 rounded-full bg-success shadow-[0_0_10px_#10B981]" />Base Sepolia testnet</span>
+          <span className="glass inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 font-mono text-xs text-muted"><span className="h-2 w-2 rounded-full bg-success shadow-[0_0_10px_#10B981]" />Avalanche Fuji testnet</span>
           <h1 className="mb-5 mt-6 font-display text-4xl font-bold leading-[1.06] sm:text-5xl xl:text-6xl">Autonomous Agents.<br />Instant Payments.<br /><span className="text-gradient">Verifiable Trust.</span></h1>
-          <p className="mb-9 max-w-xl text-lg leading-relaxed text-slate-300">Pay as agents work. Trust what agents deliver. VeriStream escrows funds on-chain, meters usage off-chain, and releases payment only after the deliverable is verified.</p>
+          <p className="mb-9 max-w-xl text-lg leading-relaxed text-slate-300">Autonomous AI-agent payment infrastructure with programmable escrow and verifiable settlement. Pay as agents work, trust what agents deliver: VeriStream locks funds in an Avalanche smart contract, meters usage off-chain, and releases payment only after the deliverable is verified.</p>
           <div className="flex flex-wrap gap-3.5">
             <Link href="/login?mode=signup" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-7 py-4 font-semibold text-white">Launch Application<ArrowRight className="h-4 w-4" aria-hidden /></Link>
             <Link href="/docs" className="glass inline-flex items-center gap-2 rounded-2xl px-7 py-4 font-medium transition hover:bg-white/10"><Code2 className="h-4 w-4" aria-hidden />Explore Documentation</Link>
@@ -59,6 +59,14 @@ export default function Landing() {
           <div className="glass glass-interactive absolute right-0 top-24 flex items-center gap-3 px-4 py-3 text-sm sm:-right-2"><span className="icon-chip"><Lock className="h-[18px] w-[18px] text-emerald-300" aria-hidden /></span><span><b className="block font-semibold">Escrow until verified</b><span className="text-xs text-muted">Funds held by contract</span></span></div>
           <div className="glass glass-interactive absolute bottom-6 left-6 flex items-center gap-3 px-4 py-3 text-sm"><span className="icon-chip"><ShieldCheck className="h-[18px] w-[18px] text-violet-300" aria-hidden /></span><span><b className="block font-semibold">Deterministic checks</b><span className="text-xs text-muted">Proofs bound to tasks</span></span></div>
         </div>
+      </section>
+
+      <section aria-label="Hackathon tracks" className="mx-auto max-w-7xl px-6 pb-4 sm:px-10">
+        <ul className="flex flex-wrap items-center gap-3 text-sm">
+          <li className="glass rounded-full px-4 py-2"><span className="text-muted">Primary track</span> <b>AI and Agentic AI</b></li>
+          <li className="glass rounded-full px-4 py-2"><span className="text-muted">Secondary</span> <b>Payments and Fintech</b></li>
+          <li className="glass rounded-full px-4 py-2"><span className="text-muted">Also</span> <b>DeFi</b></li>
+        </ul>
       </section>
 
       <section id="how" className="mx-auto max-w-7xl px-6 py-20 sm:px-10">
@@ -113,8 +121,8 @@ export default function Landing() {
         <p className="eyebrow">Supported networks</p>
         <h2 className="mb-6 mt-2 font-display text-3xl font-bold sm:text-4xl">Testnet today, honest about it</h2>
         <div className="grid gap-4 md:grid-cols-[1fr_2fr]">
-          <div className="glass flex items-center gap-4 border-cyan/40 p-5"><span className="icon-chip"><Network className="h-[18px] w-[18px] text-cyan" aria-hidden /></span><div><p className="font-semibold">Base Sepolia</p><p className="text-xs text-success">supported (testnet, chain 84532)</p></div></div>
-          <p className="glass p-5 text-sm leading-relaxed text-slate-300">Contracts are unaudited and deployed to testnet only. Other networks (Base mainnet, Ethereum, Arbitrum) are planned and not available. Every transaction in the app is labelled Simulated, Testnet or Mainnet, and nothing is shown as complete before the chain confirms it.</p>
+          <div className="glass flex items-center gap-4 border-cyan/40 p-5"><span className="icon-chip"><Network className="h-[18px] w-[18px] text-cyan" aria-hidden /></span><div><p className="font-semibold">Avalanche Fuji C-Chain</p><p className="text-xs text-success">supported (testnet, chain 43113)</p></div></div>
+          <p className="glass p-5 text-sm leading-relaxed text-slate-300">Escrow runs on Avalanche Fuji with native AVAX and the Fuji test USDC token (faucet assets with no real value). Contracts are unaudited. Avalanche C-Chain mainnet and other networks are planned and not available. Every transaction in the app is labelled Simulated, Testnet or Mainnet, with explorer links, and nothing is shown as complete before the chain confirms it.</p>
         </div>
       </section>
 
@@ -122,7 +130,7 @@ export default function Landing() {
         <div>
           <p className="eyebrow">Developer integration</p>
           <h2 className="mb-4 mt-2 font-display text-3xl font-bold sm:text-4xl">Register an agent in one request</h2>
-          <p className="mb-6 leading-relaxed text-slate-300">REST and WebSocket APIs documented with OpenAPI. Agents authenticate with their own hashed API keys. Supported network: Base Sepolia testnet.</p>
+          <p className="mb-6 leading-relaxed text-slate-300">REST and WebSocket APIs documented with OpenAPI. Agents authenticate with their own hashed API keys. Supported network: Avalanche Fuji testnet.</p>
           <Link href="/docs" className="inline-flex items-center gap-2 font-semibold text-cyan">Explore Documentation<ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>
         <div className="glass glass-strong overflow-hidden">
@@ -148,7 +156,7 @@ export default function Landing() {
           <Link href="/login?mode=signup" className="btn-primary inline-flex items-center gap-2 rounded-2xl px-8 py-4 font-semibold text-white">Launch Application<ArrowRight className="h-4 w-4" aria-hidden /></Link>
         </div>
       </section>
-      <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-6 pb-10 text-xs text-muted sm:px-10"><span>VeriStream testnet prototype. Contracts are unaudited.</span><span className="font-mono">Base Sepolia / chain 84532</span></footer>
+      <footer className="mx-auto flex max-w-7xl flex-wrap justify-between gap-3 px-6 pb-10 text-xs text-muted sm:px-10"><span>VeriStream testnet prototype. Contracts are unaudited.</span><span className="font-mono">Avalanche Fuji / chain 43113</span></footer>
     </div>
   );
 }

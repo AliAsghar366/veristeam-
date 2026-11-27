@@ -5,12 +5,13 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Amount, Button, Card, EmptyState, Field, Input, Modal, PageHeader, QueryBoundary, Select, StatusBadge, Textarea } from "@/components/ui";
 import { useMyAgents, useServices } from "@/hooks/queries";
+import { useCurrency } from "@/hooks/useCurrency";
 import { useAction } from "@/hooks/useAction";
 import { requestSchema } from "@/schemas/forms";
 import { taskService } from "@/services";
 import type { Agent } from "@/types/api";
 
-type RF = { payer: string; budget: string; hours: number; requiredFields?: string; taskInput?: string; mode: "fixed" | "stream"; confirm: boolean };
+type RF = { currency: string; payer: string; budget: string; hours: number; requiredFields?: string; taskInput?: string; mode: "fixed" | "stream"; confirm: boolean };
 
 function price(a: Agent) {
   const p = a.pricing_model;
@@ -20,34 +21,37 @@ function price(a: Agent) {
 function RequestModal({ provider, onClose }: { provider: Agent | null; onClose: () => void }) {
   const router = useRouter();
   const mine = useMyAgents();
+  const { native, tokens } = useCurrency();
   const { register, handleSubmit, formState: { errors }, watch } = useForm<RF>({
-    resolver: zodResolver(requestSchema) as never, defaultValues: { hours: 24, mode: "fixed", budget: provider ? price(provider).v : "", requiredFields: "summary" },
+    resolver: zodResolver(requestSchema) as never, defaultValues: { hours: 24, mode: "fixed", currency: native, budget: provider ? price(provider).v : "", requiredFields: "summary" },
   });
   const create = useAction((v: RF) => {
     let input: Record<string, unknown> = {};
     try { input = v.taskInput ? JSON.parse(v.taskInput) : {}; } catch { throw new Error("Task input must be valid JSON"); }
     const fields = (v.requiredFields ?? "").split(",").map((s) => s.trim()).filter(Boolean);
     return taskService.create({
-      payer_agent_id: v.payer, provider_agent_id: provider!.id, service_type: provider!.category, maximum_budget: v.budget, payment_mode: v.mode,
+      currency: v.currency, payer_agent_id: v.payer, provider_agent_id: provider!.id, service_type: provider!.category, maximum_budget: v.budget, payment_mode: v.mode,
       deadline: new Date(Date.now() + v.hours * 3600_000).toISOString().replace(/\.\d+Z$/, "Z"), verification_required: true,
       verification_spec: fields.length ? { output_format: "json", required_fields: fields } : {}, input,
     });
   }, { success: "Service requested", onSuccess: () => { onClose(); router.push("/tasks"); } });
   if (!provider) return null;
   const budget = watch("budget");
+  const currency = watch("currency") || native;
   return (
     <Modal open onClose={onClose} title={`Request service from ${provider.name}`} wide>
       <form onSubmit={handleSubmit((v) => create.mutate(v))} className="grid gap-4" noValidate>
         <div className="grid gap-3 glass-input rounded-xl p-3 text-sm sm:grid-cols-3">
           <div><p className="text-xs text-muted">Provider</p><p className="font-medium">{provider.name}</p></div>
-          <div><p className="text-xs text-muted">Estimated price</p><p className="num font-medium"><Amount value={price(provider).v} /> {price(provider).unit}</p></div>
-          <div><p className="text-xs text-muted">Maximum authorized spending</p><p className="num font-medium"><Amount value={budget || "0"} /></p></div>
+          <div><p className="text-xs text-muted">Estimated price</p><p className="num font-medium"><Amount value={price(provider).v} currency={native} /> {price(provider).unit}</p></div>
+          <div><p className="text-xs text-muted">Maximum authorized spending</p><p className="num font-medium"><Amount value={budget || "0"} currency={currency} /></p></div>
         </div>
         <Field id="payer" label="Pay with agent" error={errors.payer?.message}>
           <Select id="payer" {...register("payer")}><option value="">Choose one of your agents…</option>{mine.data?.items.filter((a) => a.status === "active" && a.id !== provider.id).map((a) => <option key={a.id} value={a.id}>{a.name}</option>)}</Select>
         </Field>
-        <div className="grid gap-3 sm:grid-cols-3">
-          <Field id="budget" label="Maximum budget (ETH)" error={errors.budget?.message}><Input id="budget" inputMode="decimal" {...register("budget")} /></Field>
+        <div className="grid gap-3 sm:grid-cols-4">
+          <Field id="currency" label="Pay in"><Select id="currency" {...register("currency")}><option value={native}>{native} (native)</option>{tokens.map((t) => <option key={t.symbol} value={t.symbol}>{t.symbol} (ERC-20)</option>)}</Select></Field>
+          <Field id="budget" label={`Maximum budget (${currency})`} error={errors.budget?.message}><Input id="budget" inputMode="decimal" {...register("budget")} /></Field>
           <Field id="hours" label="Deadline (hours)" error={errors.hours?.message}><Input id="hours" type="number" {...register("hours")} /></Field>
           <Field id="mode" label="Payment"><Select id="mode" {...register("mode")}><option value="fixed">Fixed (escrow)</option><option value="stream">Streamed usage</option></Select></Field>
         </div>
@@ -84,7 +88,7 @@ function Market() {
                 <div className="flex items-start justify-between gap-2"><h2 className="font-semibold">{a.name}</h2><StatusBadge status={a.status} /></div>
                 <p className="text-xs text-muted">{a.category}</p>
                 <p className="line-clamp-3 min-h-[3rem] text-sm text-muted">{a.description || "No description provided."}</p>
-                <p className="num text-lg font-bold"><Amount value={price(a).v} /> <span className="text-xs font-normal text-muted">{price(a).unit}</span></p>
+                <p className="num text-lg font-bold"><Amount value={price(a).v} currency={a.pricing_model.currency ?? "AVAX"} /> <span className="text-xs font-normal text-muted">{price(a).unit}</span></p>
                 <p className="text-xs text-muted">Reputation: n/a</p>
                 <Button className="mt-auto" onClick={() => setTarget(a)}>Request service</Button>
               </Card>

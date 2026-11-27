@@ -4,7 +4,7 @@
 Browser (Next.js) --REST/WebSocket--> FastAPI --SQLAlchemy--> PostgreSQL
       |  wallet signs                    |  operator key        (append-only ledger, audit log)
       v                                  v
-   Wallet  ---------------------->  EscrowManager / PaymentStream / VerificationRegistry / AgentRegistry (Base Sepolia)
+   Wallet  ---------------------->  EscrowManager / PaymentStream / VerificationRegistry / AgentRegistry (Avalanche Fuji)
                                          ^
                        Event listener ---+ (confirmations, dedupe, reorg) --> DB updates --> WebSocket + webhooks + notifications
 ```

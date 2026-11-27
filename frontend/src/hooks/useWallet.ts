@@ -1,9 +1,11 @@
 "use client";
 import { useCallback } from "react";
-import { useAccount, useChainId, useConnect, useDisconnect, useSendTransaction, useSignMessage, useSwitchChain } from "wagmi";
+import { useAccount, useConnect, useDisconnect, useSignMessage } from "wagmi";
 import { useQueryClient } from "@tanstack/react-query";
 import { authService, escrowService } from "@/services";
-import { sameAddress, toSendParams } from "@/contracts/escrow";
+import { sameAddress } from "@/contracts/escrow";
+import { useWalletTx } from "@/hooks/useWalletTx";
+import { api } from "@/lib/api";
 import type { EscrowAction, Escrow } from "@/types/api";
 
 export function useWallet() {
@@ -30,21 +32,29 @@ export function useVerifyWallet() {
   }, [address, signMessageAsync, qc]);
 }
 
-/** Fund an escrow. In real-chain mode the payer's wallet signs the deposit; in simulated mode the backend does it. */
+/** Fund an escrow with real assets signed by the payer's wallet:
+ *  native coin -> one deposit transaction; ERC-20 -> approve (if allowance is insufficient) then deposit.
+ *  Each transaction is awaited to a successful receipt, then the backend is told the hash and asked to apply confirmed events.
+ *  In simulated-chain mode the backend funds on the payer's behalf and returns a transaction directly (clearly labelled Simulated). */
 export function useFundEscrow() {
   const { address } = useAccount();
-  const chainId = useChainId();
-  const { switchChainAsync } = useSwitchChain();
-  const { sendTransactionAsync } = useSendTransaction();
+  const sendTx = useWalletTx();
+  const qc = useQueryClient();
   return useCallback(async (escrow: Escrow): Promise<EscrowAction> => {
     let res = await escrowService.fund(escrow.id);
-    if (res.transaction || !res.transaction_request) return res; // already funded or simulated wallet
+    if (res.transaction || !res.transaction_request) return res; // already funded, or simulated chain
     if (!address) throw new Error("Connect the payer wallet to fund this escrow");
     if (!sameAddress(address, escrow.payer_wallet)) throw new Error(`Connect the payer wallet (${escrow.payer_wallet}) to fund this escrow`);
-    const req = res.transaction_request;
-    if (chainId !== req.chain_id) await switchChainAsync({ chainId: req.chain_id });
-    const hash = await sendTransactionAsync(toSendParams(req));
+    if (res.approval_request) {
+      await sendTx(res.approval_request, `Approve ${escrow.currency} for escrow`);
+      res = await escrowService.fund(escrow.id); // re-read: allowance is now sufficient
+      if (res.approval_request) throw new Error("Allowance is still insufficient after approval; try again once the approval is confirmed.");
+    }
+    const { hash } = await sendTx(res.transaction_request!, `Fund escrow with ${escrow.deposit_amount} ${escrow.currency}`);
     res = await escrowService.fund(escrow.id, hash);
+    await api("/transactions/sync", { method: "POST" }).catch(() => undefined); // apply the confirmed event now instead of waiting for the poller
+    res = await escrowService.fund(escrow.id);
+    await qc.invalidateQueries();
     return res;
-  }, [address, chainId, sendTransactionAsync, switchChainAsync]);
+  }, [address, sendTx, qc]);
 }

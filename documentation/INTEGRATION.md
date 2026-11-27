@@ -7,7 +7,7 @@ Changes to anything below must be agreed with the frontend owner and mirrored in
 * Errors: `{"error": {"code": "snake_case", "message": "…", "details": …}}` with the usual HTTP status codes
   (401 unauthenticated, 403 forbidden, 404 not found / not visible, 409 state conflict, 422 validation, 429 rate limit, 503 chain unavailable).
 * Lists: `{"items": [...], "total": n, "limit": n, "offset": n}` (`?limit=1..100&offset=`).
-* Money: decimal **strings** (`"0.01"`) with `currency` (`ETH`, 18 decimals); `*_base_units` fields are exact integer strings. Floats are rejected.
+* Money: decimal **strings** (`"0.01"`) with `currency` (`AVAX` native, 18 decimals; `USDC` ERC-20, 6 decimals); `*_base_units` fields are exact integer strings. Floats are rejected.
 * Timestamps: UTC ISO-8601 `YYYY-MM-DDTHH:MM:SSZ`. IDs are prefixed strings (`agent_…`, `task_…`, `esc_…`, `strm_…`, `ver_…`, `tx_…`).
 * Send `Idempotency-Key` on POSTs you may retry; the stored response is replayed (`Idempotency-Replayed: true`).
 

@@ -4,12 +4,13 @@ from typing import Any, Literal
 
 from pydantic import Field
 
+from app.core.config import get_settings
 from app.schemas.common import Amount, Schema
 
 
 class PricingModel(Schema):
     type: Literal["fixed", "time", "resource"] = "fixed"
-    currency: str = "ETH"
+    currency: str = Field(default_factory=lambda: get_settings().native_currency)
     fixed_price: Amount | None = None
     rate: Amount | None = None  # per `unit`
     unit: str = "second"
@@ -17,7 +18,8 @@ class PricingModel(Schema):
 
 
 class SpendingPermissions(Schema):
-    max_per_task: Amount | None = None
+    max_per_task: Amount | None = None  # in the chain's native currency
+    max_per_task_by_currency: dict[str, Amount] = Field(default_factory=dict)  # e.g. {"USDC": "50"}
     allowed_categories: list[str] = Field(default_factory=list)
     blocked_agents: list[str] = Field(default_factory=list)
 

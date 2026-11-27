@@ -14,6 +14,7 @@ export const agentSchema = z.object({
   maxPerTask: amount.optional().or(z.literal("")),
 });
 export const requestSchema = z.object({
+  currency: z.string().min(1),
   payer: z.string().min(1, "Choose a payer agent"),
   budget: amount,
   hours: z.coerce.number().int().min(1).max(720),

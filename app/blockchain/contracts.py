@@ -53,6 +53,19 @@ def _offline_w3() -> Web3:
     return Web3()
 
 
+ERC20_ABI = [
+    {"type": "function", "name": "approve", "stateMutability": "nonpayable", "inputs": [{"name": "spender", "type": "address"}, {"name": "amount", "type": "uint256"}], "outputs": [{"type": "bool"}]},
+    {"type": "function", "name": "allowance", "stateMutability": "view", "inputs": [{"name": "owner", "type": "address"}, {"name": "spender", "type": "address"}], "outputs": [{"type": "uint256"}]},
+    {"type": "function", "name": "balanceOf", "stateMutability": "view", "inputs": [{"name": "account", "type": "address"}], "outputs": [{"type": "uint256"}]},
+    {"type": "function", "name": "decimals", "stateMutability": "view", "inputs": [], "outputs": [{"type": "uint8"}]},
+    {"type": "function", "name": "symbol", "stateMutability": "view", "inputs": [], "outputs": [{"type": "string"}]},
+]
+
+
+def encode_erc20_approve(spender: str, amount: int) -> str:
+    return _offline_w3().eth.contract(abi=ERC20_ABI).encode_abi("approve", args=[spender, amount])
+
+
 def encode_call(contract_name: str, function: str, args: list) -> str:
     """ABI-encode calldata (used to hand frontend wallets a ready-to-sign transaction request)."""
     c = _offline_w3().eth.contract(abi=get_abi(contract_name))

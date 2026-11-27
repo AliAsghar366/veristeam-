@@ -59,4 +59,4 @@ def test_public_meta_endpoint(client):
     r = client.get(f"{API}/meta")
     assert r.status_code == 200
     body = r.json()
-    assert body["chain_id"] == 84532 and set(body["contracts"]) == {"AgentRegistry", "EscrowManager", "PaymentStream", "VerificationRegistry"}
+    assert body["chain_id"] == 43113 and body["chain_id_hex"] == "0xa869" and body["currency"] == "AVAX" and body["tokens"][0]["symbol"] == "USDC" and set(body["contracts"]) == {"AgentRegistry", "EscrowManager", "PaymentStream", "VerificationRegistry"}

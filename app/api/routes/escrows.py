@@ -38,10 +38,10 @@ def get_escrow(escrow_id: str, principal: Principal = Depends(get_principal), db
 
 @router.post("/escrows/{escrow_id}/fund", response_model=EscrowAction, summary="Initiate funding")
 def fund(escrow_id: str, body: EscrowFund | None = None, principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
-    esc, tx, request = escrow_service.fund_escrow(db, principal, escrow_id, body.tx_hash if body else None)
+    esc, tx, request, approval = escrow_service.fund_escrow(db, principal, escrow_id, body.tx_hash if body else None)
     maybe_sync(db)
     db.commit()
-    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx, db) if tx else None, transaction_request=request)
+    return EscrowAction(escrow=escrow_out(esc), transaction=tx_out(tx, db) if tx else None, transaction_request=request, approval_request=approval)
 
 
 @router.post("/escrows/{escrow_id}/release", response_model=EscrowAction, summary="Request authorized release")
@@ -88,6 +88,16 @@ def resolve(escrow_id: str, body: DisputeResolve, principal: Principal = Depends
 def disputes(p: Pagination = Depends(), principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
     items, total = dispute_service.list_disputes(db, principal, limit=p.limit, offset=p.offset)
     return page([dispute_out(d) for d in items], total, p)
+
+
+@router.post("/transactions/sync", summary="Apply newly confirmed chain events now")
+def sync_chain(principal: Principal = Depends(get_principal), db: Session = Depends(get_db)):
+    """Lets a client that just saw a transaction receipt refresh backend state without waiting for the listener poll."""
+    from app.blockchain.event_listener import ChainSync
+
+    applied = ChainSync(db).run_until_idle()
+    db.commit()
+    return {"applied": applied}
 
 
 @router.get("/transactions", summary="List blockchain transactions")

@@ -31,14 +31,25 @@ def overview(db: Session, principal: Principal) -> dict:
     streams = db.scalars(select(PaymentStream).where(PaymentStream.escrow_id.in_(escrow_ids))).all() if escrow_ids else []
     verifs = db.scalars(select(Verification).where(Verification.task_id.in_(task_ids))).all() if task_ids else []
 
-    cur = "ETH"
-    locked = sum(e.deposit_amount - e.released_amount - e.refunded_amount for e in escrows if e.status not in ("RELEASED", "REFUNDED", "RESOLUTION", "CREATED"))
-    released = sum(e.released_amount for e in escrows)
-    refunded = sum(e.refunded_amount for e in escrows)
+    from app.core.config import get_settings
+
+    cur = get_settings().native_currency
+    native = [e for e in escrows if e.currency == cur]  # totals below are in the native currency; see by_currency for tokens
+    locked = sum(e.deposit_amount - e.released_amount - e.refunded_amount for e in native if e.status not in ("RELEASED", "REFUNDED", "RESOLUTION", "CREATED", "CANCELLED"))
+    released = sum(e.released_amount for e in native)
+    refunded = sum(e.refunded_amount for e in native)
+    by_currency: dict[str, dict] = {}
+    for e in escrows:
+        row = by_currency.setdefault(e.currency, {"locked": 0, "released": 0, "refunded": 0})
+        if e.status not in ("RELEASED", "REFUNDED", "RESOLUTION", "CREATED", "CANCELLED"):
+            row["locked"] += e.deposit_amount - e.released_amount - e.refunded_amount
+        row["released"] += e.released_amount
+        row["refunded"] += e.refunded_amount
     done = [v for v in verifs if v.status in (VerificationStatus.verified.value, VerificationStatus.rejected.value)]
     ok = [v for v in done if v.status == VerificationStatus.verified.value]
     return {
         "currency": cur,
+        "by_currency": {c: {k: format_amount(v, c) for k, v in row.items()} for c, row in by_currency.items()},
         "generated_at": utcnow().strftime("%Y-%m-%dT%H:%M:%SZ"),
         "agents": {"total": len(agents), "active": sum(a.status == AgentStatus.active.value for a in agents)},
         "tasks": {"total": len(tasks), "by_status": dict(Counter(t.status for t in tasks))},
@@ -48,8 +59,8 @@ def overview(db: Session, principal: Principal) -> dict:
         },
         "streams": {
             "total": len(streams), "active": sum(s.status == StreamStatus.active.value for s in streams),
-            "consumed": format_amount(sum(s.consumed_amount for s in streams), cur),
-            "settled": format_amount(sum(s.settled_amount for s in streams), cur),
+            "consumed": format_amount(sum(s.consumed_amount for s in streams if s.currency == cur), cur),
+            "settled": format_amount(sum(s.settled_amount for s in streams if s.currency == cur), cur),
         },
         "verifications": {
             "total": len(verifs), "verified": len(ok), "rejected": len(done) - len(ok),

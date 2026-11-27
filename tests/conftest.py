@@ -118,7 +118,7 @@ def future(hours=24):
 def make_task(alice, a, b, **over):
     body = {
         "payer_agent_id": a["id"], "provider_agent_id": b["id"], "service_type": "research", "maximum_budget": "0.01",
-        "currency": "ETH", "verification_required": True, "deadline": future(),
+        "currency": "AVAX", "verification_required": True, "deadline": future(),
         "verification_spec": {"output_format": "json", "required_fields": ["summary"], "min_length": 10},
         "input": {"topic": "agents"},
     }

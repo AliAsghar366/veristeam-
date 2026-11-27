@@ -46,8 +46,8 @@ test("notifications, audit trail, cancel escrow, pause/resume and the ledger thr
   await alice.page.getByRole("button", { name: "Start stream" }).first().click();
   const sd = alice.page.getByRole("dialog", { name: "Start payment stream" });
   await sd.getByLabel("Funded streaming escrow").selectOption({ index: 1 });
-  await sd.getByLabel("Authorized limit (ETH)").fill("0.002");
-  await sd.getByLabel("Rate (ETH per unit)").fill("0.0001");
+  await sd.getByLabel("Authorized limit (AVAX)").fill("0.002");
+  await sd.getByLabel("Rate (AVAX per unit)").fill("0.0001");
   await sd.getByLabel("Duration cap").selectOption("86400");
   await expect(sd.getByLabel("Token")).toBeDisabled();
   await sd.getByRole("button", { name: "Start stream" }).click();
@@ -118,7 +118,7 @@ test("developer console: webhook delivery is signed, secret shown once, delivery
   const p = alice.page;
   await p.goto("/developer");
   await expect(p.getByTestId("error-reference")).toContainText("chain_reverted");
-  await expect(p.getByTestId("network-details")).toContainText("EscrowManager");
+  await expect(p.getByTestId("contract-list")).toContainText("EscrowManager");
   await p.getByRole("button", { name: "Add webhook" }).click();
   await p.getByLabel("Endpoint URL").fill(`http://127.0.0.1:${port}/hook`);
   await p.getByRole("dialog").getByRole("button", { name: "Create webhook" }).click();
@@ -190,10 +190,10 @@ test("agent hub: filter, edit, and dashboard shows wallet / pending verification
   await page.getByRole("link", { name }).click();
   await page.getByRole("button", { name: "Edit" }).click();
   await page.getByRole("dialog").getByLabel("Description").fill("Edited description");
-  await page.getByRole("dialog").getByLabel("Spending limit per task (ETH, optional)").fill("0.5");
+  await page.getByRole("dialog").getByLabel("Spending limit per task (AVAX, optional)").fill("0.5");
   await page.getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByText("Edited description")).toBeVisible();
-  await expect(page.getByText("0.5 ETH")).toBeVisible();
+  await expect(page.getByText("0.5 AVAX")).toBeVisible();
   await expect(page.getByTestId("audit-trail")).toContainText("agent.update");
   await page.goto("/dashboard");
   await expect(page.getByTestId("pending-verification")).toHaveText("0");
@@ -227,7 +227,7 @@ test("analytics filters and transactions explorer fields", async ({ browser }) =
 
   await p.goto("/transactions");
   const row = p.getByTestId("tx-row").filter({ hasText: "escrow_release" });
-  await expect(row).toContainText("ETH");
+  await expect(row).toContainText("AVAX");
   await expect(row.getByTestId("net-badge")).toHaveText("Simulated");
   await row.getByRole("button", { name: "escrow_release" }).click();
   await expect(p.getByTestId("tx-detail")).toContainText("Receiver");

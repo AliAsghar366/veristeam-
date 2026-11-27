@@ -34,8 +34,17 @@ class Settings(BaseSettings):
 
     # --- blockchain
     chain_mode: Literal["mock", "web3"] = "mock"
-    chain_id: int = 84532  # Base Sepolia
-    chain_rpc_url: str = "https://sepolia.base.org"
+    # Network configuration is environment-driven. Defaults target Avalanche Fuji C-Chain (hackathon network).
+    chain_id: int = 43113
+    chain_name: str = "Avalanche Fuji C-Chain"
+    chain_rpc_url: str = "https://api.avax-test.network/ext/bc/C/rpc"
+    explorer_url: str = "https://explorer-test.avax.network/c-chain"
+    native_currency: str = "AVAX"
+    native_decimals: int = 18
+    is_testnet: bool = True
+    # ERC-20 test tokens: {"USDC": {"address": "0x...", "decimals": 6}}. Default = Circle test USDC on Fuji (verified on-chain: symbol USDC, 6 decimals).
+    erc20_tokens: dict[str, dict] = {"USDC": {"address": "0x5425890298aed601595a70AB815c96711a31Bc65", "decimals": 6}}
+    deployments_dir: str = "deployments"
     operator_private_key: str | None = None  # env only, never committed
     arbiter_private_key: str | None = None  # dispute-resolution key; falls back to operator when unset
     agent_registry_address: str | None = None
@@ -49,11 +58,14 @@ class Settings(BaseSettings):
     run_event_listener: bool = False  # run the background listener inside the API process
 
     # --- business rules
-    supported_currencies: dict[str, int] = {"ETH": 18}
     auto_settle: bool = True  # release immediately once verification authorizes settlement
     verification_inline: bool = True
     max_task_days: int = 30
     dispute_window_seconds: int = 86400  # must match EscrowManager.disputeWindow
+
+    def currencies(self) -> dict[str, int]:
+        """Currency symbol -> decimals: the chain's native coin plus configured ERC-20 tokens."""
+        return {self.native_currency: self.native_decimals, **{k: int(v["decimals"]) for k, v in self.erc20_tokens.items()}}
 
     @model_validator(mode="after")
     def _production_guards(self) -> "Settings":

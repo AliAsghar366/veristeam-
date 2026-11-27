@@ -124,6 +124,7 @@ class Escrow(Base):
     payer_wallet: Mapped[str] = mapped_column(String(42))
     provider_wallet: Mapped[str] = mapped_column(String(42))
     currency: Mapped[str] = mapped_column(String(10))
+    token_address: Mapped[str | None] = mapped_column(String(42), nullable=True)  # None = native coin
     deposit_amount: Mapped[int] = mapped_column(Wei)
     released_amount: Mapped[int] = mapped_column(Wei, default=0)
     refunded_amount: Mapped[int] = mapped_column(Wei, default=0)

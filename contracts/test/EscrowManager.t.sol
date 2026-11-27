@@ -8,6 +8,7 @@ import {VerificationRegistry} from "../src/VerificationRegistry.sol";
 import {IEscrowManager} from "../src/interfaces/IEscrowManager.sol";
 import {Operable} from "../src/lib/Common.sol";
 import {ReentrantReceiver} from "./ReentrantReceiver.sol";
+import {MockERC20} from "./MockERC20.sol";
 
 contract EscrowManagerTest is Test {
     EscrowManager esc;
@@ -33,7 +34,7 @@ contract EscrowManagerTest is Test {
 
     function _create(bytes32 id, bool streamMode) internal {
         vm.prank(operator);
-        esc.createEscrow(id, payer, provider, AMOUNT, uint64(block.timestamp + 7 days), streamMode);
+        esc.createEscrow(id, keccak256(abi.encode("task", id)), payer, provider, address(0), AMOUNT, uint64(block.timestamp + 7 days), streamMode);
     }
 
     function _fund(bytes32 id) internal {
@@ -192,11 +193,11 @@ contract EscrowManagerTest is Test {
     function test_ReentrancyCannotDoublePay() public {
         ReentrantReceiver attacker = new ReentrantReceiver(address(esc));
         vm.prank(operator);
-        esc.createEscrow(ID, payer, address(attacker), AMOUNT, uint64(block.timestamp + 7 days), false);
+        esc.createEscrow(ID, keccak256("t"), payer, address(attacker), address(0), AMOUNT, uint64(block.timestamp + 7 days), false);
         _fund(ID);
         bytes32 other = keccak256("bystander");
         vm.prank(operator);
-        esc.createEscrow(other, payer, provider, 5 ether, uint64(block.timestamp + 7 days), false);
+        esc.createEscrow(other, keccak256("t2"), payer, provider, address(0), 5 ether, uint64(block.timestamp + 7 days), false);
         vm.prank(payer);
         esc.fund{value: 5 ether}(other);
         _authorize(ID);
@@ -211,7 +212,7 @@ contract EscrowManagerTest is Test {
     function test_StreamCheckpointsLimitsAndNonces() public {
         bytes32 eid = keccak256("stream-escrow");
         vm.prank(operator);
-        esc.createEscrow(eid, payer, provider, 10 ether, uint64(block.timestamp + 7 days), true);
+        esc.createEscrow(eid, keccak256("t3"), payer, provider, address(0), 10 ether, uint64(block.timestamp + 7 days), true);
         vm.prank(payer);
         esc.fund{value: 10 ether}(eid);
         bytes32 sid = keccak256("stream-1");
@@ -237,6 +238,42 @@ contract EscrowManagerTest is Test {
         verif.recordVerification(keccak256("v1"), keccak256("t1"), keccak256("x1"), keccak256("art"), VerificationRegistry.Status.VERIFIED);
         vm.expectRevert(VerificationRegistry.ProofReplay.selector);
         verif.recordVerification(keccak256("v3"), keccak256("t2"), keccak256("x9"), keccak256("art"), VerificationRegistry.Status.VERIFIED);
+        vm.stopPrank();
+    }
+
+    function test_Erc20EscrowLockedThenReleasedAndTaskAssociated() public {
+        MockERC20 usdc = new MockERC20();
+        usdc.mint(payer, 100e6);
+        bytes32 tid = keccak256("usdc-task");
+        vm.prank(operator);
+        esc.createEscrow(ID, tid, payer, provider, address(usdc), 25e6, uint64(block.timestamp + 7 days), false);
+        (address tok, bytes32 task) = esc.escrowAsset(ID);
+        assertEq(tok, address(usdc));
+        assertEq(task, tid);
+        vm.prank(payer);
+        vm.expectRevert(EscrowManager.TransferFailed.selector); // not approved
+        esc.fund(ID);
+        vm.startPrank(payer);
+        usdc.approve(address(esc), 25e6);
+        esc.fund(ID);
+        vm.stopPrank();
+        assertEq(usdc.balanceOf(address(esc)), 25e6);
+        _authorize(ID);
+        vm.prank(operator);
+        esc.release(ID);
+        assertEq(usdc.balanceOf(provider), 25e6);
+    }
+
+    function test_FeeOnTransferTokenRejected() public {
+        MockERC20 usdc = new MockERC20();
+        usdc.mint(payer, 100e6);
+        usdc.setFeeBps(100);
+        vm.prank(operator);
+        esc.createEscrow(ID, keccak256("t"), payer, provider, address(usdc), 10e6, uint64(block.timestamp + 7 days), false);
+        vm.startPrank(payer);
+        usdc.approve(address(esc), 10e6);
+        vm.expectRevert(EscrowManager.WrongAmount.selector);
+        esc.fund(ID);
         vm.stopPrank();
     }
 }

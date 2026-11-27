@@ -1,0 +1,1 @@
+{ "name": "veristream-devchain", "private": true, "version": "1.0.0", "description": "Local EVM JSON-RPC node (Hardhat) used only for end-to-end tests. Not Avalanche.", "devDependencies": { "hardhat": "^2.22.0" } }

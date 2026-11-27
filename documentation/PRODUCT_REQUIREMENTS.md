@@ -15,7 +15,7 @@
 | Payment stream functionality works | Met | Create, usage (idempotent), limits, pause, resume, stop, duration cap, checkpoint settlement, ledger |
 | Escrow create/fund/release and permitted refund/dispute paths work | Met | Including cancel of unfunded escrows; dispute split resolution by admin |
 | Verification workflow and settlement work | Met | Deterministic checks + replay protection; TEE/zkTLS are not implemented and not claimed |
-| Blockchain transactions are correctly indexed | Met on in-process EVM only | Event sync (confirmations, dedupe, reorg) tested against real contracts on py-evm. **Not run against Base Sepolia** (needs a funded key) |
+| Blockchain transactions are correctly indexed | Met on in-process EVM only | Event sync (confirmations, dedupe, reorg) tested against real contracts on py-evm. **Not run against Avalanche Fuji yet** (needs a funded key; see AVALANCHE_FUJI.md) |
 | Frontend and backend integrated; migrations work | Met | 18 browser tests against the real API; Alembic 0001-0002 upgrade/downgrade/check verified on PostgreSQL 16 |
 | Automated tests pass; critical security issues resolved | Met | See TESTING_QA_REPORT. One real defect found by the suite (NUL bytes -> 500 on PostgreSQL) was fixed. No independent security review has taken place |
 | No fabricated financial data displayed | Met | Every figure is from the API; empty states otherwise; e2e asserts no invented stats on the landing page |
@@ -30,7 +30,7 @@
 | 5.2 Auth | `/login`, `core/security.py`, wallet challenge endpoints |
 | 5.3 Dashboard | `dashboard/page.tsx` (wallet balance via wagmi on real chains), `/analytics/overview`, `/audit-logs` |
 | 5.4 Agent Hub | `agents/*` pages, `agent_service` |
-| 5.5 Payment Rails | `streams/page.tsx`, `payment_service`, `PaymentStream.sol` (token: ETH only) |
+| 5.5 Payment Rails | `streams/page.tsx`, `payment_service`, `PaymentStream.sol` (native AVAX or ERC-20) |
 | 5.6 Escrow Center | `escrow/*`, `escrow_service`, `EscrowManager.sol` |
 | 5.7 Verification | `verification/page.tsx`, `verification/engine.py`, `VerificationRegistry.sol` |
 | 5.8 Explorer | `transactions/page.tsx`, `/transactions` (sender, receiver, token, network badge) |

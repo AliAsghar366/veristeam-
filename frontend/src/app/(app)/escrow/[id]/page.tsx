@@ -1,17 +1,17 @@
 "use client";
 import { use, useState } from "react";
+import { OnChainState } from "@/components/escrow/OnChainState";
 import { StatusVisual } from "@/components/3d/StatusVisual";
 import { AuditTrail, NetBadge } from "@/components/ui/extra";
 import { Lifecycle } from "@/components/escrow/Lifecycle";
 import { TxLink } from "@/components/payments/TxLink";
 import { Amount, Button, Card, Field, Input, Modal, Mono, PageHeader, QueryBoundary, StatusBadge, Textarea } from "@/components/ui";
-import { useEscrow, useMyAgents, useTransactions } from "@/hooks/queries";
+import { useEscrow, useMeta, useMyAgents, useTransactions } from "@/hooks/queries";
 import { useAction } from "@/hooks/useAction";
 import { useFundEscrow } from "@/hooks/useWallet";
 import { escrowService, taskService } from "@/services";
 import { useQuery } from "@tanstack/react-query";
 import { useSession } from "@/stores/session";
-import { EXPLORER_ADDR } from "@/lib/env";
 
 const VAULT: Record<string, { tone: "neutral" | "pending" | "good" | "bad" | "info" | "special"; locked: boolean; held: boolean; label: string }> = {
   CREATED: { tone: "neutral", locked: false, held: false, label: "awaiting deposit" },
@@ -36,6 +36,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
   const { user } = useSession();
   const task = useQuery({ queryKey: ["tasks", escrow.data?.task_id], queryFn: () => taskService.get(escrow.data!.task_id), enabled: !!escrow.data });
   const fund = useFundEscrow();
+  const meta = useMeta();
   const [dispute, setDispute] = useState(false);
   const [reason, setReason] = useState("");
   const [resolve, setResolve] = useState(false);
@@ -73,7 +74,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
 
             <div className="mb-5 grid gap-5 lg:grid-cols-[260px_1fr]">
               <Card><StatusVisual variant="vault" tone={VAULT[e.status].tone} locked={VAULT[e.status].locked} held={VAULT[e.status].held} label={VAULT[e.status].label} /></Card>
-              <Card><AuditTrail type="escrow" id={e.id} title="Audit trail" /></Card>
+              <div className="grid gap-5"><OnChainState escrow={e} /><Card><AuditTrail type="escrow" id={e.id} title="Audit trail" /></Card></div>
             </div>
             <div className="grid gap-5 lg:grid-cols-[1fr_1.3fr]">
               <Card><h2 className="mb-4 font-semibold">Lifecycle</h2><Lifecycle status={e.status} /></Card>
@@ -81,7 +82,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
                 <Card><h2 className="mb-3 font-semibold">Parties &amp; contract</h2>
                   <dl className="grid grid-cols-[100px_1fr] gap-3 text-sm">
                     <dt className="text-muted">Payer</dt><dd><Mono>{e.payer_wallet}</Mono></dd><dt className="text-muted">Provider</dt><dd><Mono>{e.provider_wallet}</Mono></dd>
-                    <dt className="text-muted">Contract</dt><dd><a className="text-cyan" target="_blank" rel="noopener noreferrer" href={`${EXPLORER_ADDR}${e.contract_address}`}><Mono>{e.contract_address}</Mono></a></dd>
+                    <dt className="text-muted">Contract</dt><dd><a className="text-cyan" target="_blank" rel="noopener noreferrer" href={`${meta.data?.explorer_address_url ?? ""}${e.contract_address}`}><Mono>{e.contract_address}</Mono></a></dd>
                     <dt className="text-muted">Chain</dt><dd className="font-mono text-xs">{e.chain_id}</dd><dt className="text-muted">Deadline</dt><dd className="text-sm">{e.deadline}</dd>
                   </dl></Card>
                 <Card><h2 className="mb-3 font-semibold">Transactions &amp; settlement history</h2>
@@ -97,7 +98,7 @@ export default function EscrowDetail({ params }: { params: Promise<{ id: string 
               <Button className="mt-4" variant="danger" loading={openDispute.isPending} disabled={reason.trim().length < 5} onClick={() => openDispute.mutate()}>Open dispute</Button>
             </Modal>
             <Modal open={resolve} onClose={() => setResolve(false)} title="Resolve dispute">
-              <Field id="share" label="Amount paid to provider (ETH)" hint="The remainder returns to the payer."><Input id="share" inputMode="decimal" value={share} onChange={(ev) => setShare(ev.target.value)} /></Field>
+              <Field id="share" label={`Amount paid to provider (${escrow.data?.currency ?? "AVAX"})`} hint="The remainder returns to the payer."><Input id="share" inputMode="decimal" value={share} onChange={(ev) => setShare(ev.target.value)} /></Field>
               <Button className="mt-4" loading={doResolve.isPending} onClick={() => doResolve.mutate()}>Resolve</Button>
             </Modal>
           </>

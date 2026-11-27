@@ -13,3 +13,7 @@ contracts/out/
 contracts/cache/
 contracts/lib/
 contracts/broadcast/
+devchain/node_modules/
+devchain/cache/
+deployments/*.json
+!deployments/.gitkeep

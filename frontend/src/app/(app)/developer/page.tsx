@@ -3,6 +3,8 @@ import { useState } from "react";
 import { Copy, Plus, Trash2, Send } from "lucide-react";
 import { ApiKeyReveal } from "@/components/agents/ApiKeyReveal";
 import { NetBadge } from "@/components/ui/extra";
+import { NetworkPanel } from "@/components/payments/NetworkPanel";
+import { FaucetCard } from "@/components/payments/FaucetCard";
 import { Button, Card, Field, Input, Modal, Mono, PageHeader, QueryBoundary, StatusBadge } from "@/components/ui";
 import { useMeta, useMyAgents, useWebhooks } from "@/hooks/queries";
 import { useAction } from "@/hooks/useAction";
@@ -55,11 +57,8 @@ export default function DeveloperPage() {
                 <span>{a.name} <Mono className="text-muted">{a.api_key_prefix ?? "none"}...</Mono></span>
                 <Button variant="secondary" className="min-h-9" loading={rotate.isPending} onClick={() => { if (confirm(`Rotate the key for ${a.name}? The old key stops working immediately.`)) rotate.mutate(a); }}>Rotate</Button></li>))}</ul>}
           </QueryBoundary></Card>
-        <Card><h2 className="mb-3 font-display font-semibold">Network and test environment</h2>
-          {meta.data ? <dl className="grid grid-cols-[130px_1fr] gap-3 text-sm" data-testid="network-details">
-            <dt className="text-muted">Network</dt><dd>{meta.data.chain_name}</dd><dt className="text-muted">Chain ID</dt><dd className="font-mono text-xs">{meta.data.chain_id}</dd>
-            {Object.entries(meta.data.contracts).map(([k, v]) => <><dt key={k} className="text-muted">{k}</dt><dd key={k + v}><Mono>{v}</Mono></dd></>)}</dl> : <p className="text-sm text-muted">Loading...</p>}
-          <p className="mt-3 text-xs text-muted">{meta.data?.chain_mode === "mock" ? "This deployment uses a simulated chain: addresses are placeholders, funding is simulated by the backend, and there is no public explorer. Use it to build and test integrations." : "Real chain mode: use testnet funds only. Contracts are unaudited."}</p></Card>
+        <NetworkPanel />
+        <FaucetCard />
 
         <Card className="lg:col-span-2">
           <div className="mb-3 flex items-center justify-between"><h2 className="font-display font-semibold">Webhooks</h2><Button variant="secondary" className="min-h-9" onClick={() => setAdding(true)}><Plus className="h-4 w-4" aria-hidden />Add webhook</Button></div>

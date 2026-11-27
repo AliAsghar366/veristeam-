@@ -10,6 +10,8 @@ import { useMeta } from "@/hooks/queries";
 import { useActivity } from "@/stores/activity";
 import { WalletButton } from "./WalletButton";
 import { NotificationBell } from "./NotificationBell";
+import { ChainGuard } from "./ChainGuard";
+import { TxTray } from "./TxTray";
 import { NetBadge } from "@/components/ui/extra";
 import { WalletCard } from "./WalletCard";
 import { Logo } from "./Logo";
@@ -74,8 +76,10 @@ export function AppShell({ children }: { children: ReactNode }) {
             <button onClick={() => { signOut(); router.replace("/"); }} className="flex items-center gap-2 rounded-xl px-3 py-2 text-sm text-muted transition hover:bg-white/5 hover:text-fg"><LogOut className="h-4 w-4" aria-hidden />Sign out</button>
           </div>
         </header>
+        <ChainGuard />
         <main className="px-3 py-6 lg:px-2" id="main"><motion.div key={path} initial={reduce ? false : { opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.28, ease: "easeOut" }}>{children}</motion.div></main>
       </div>
+      <TxTray />
     </div>
   );
 }
