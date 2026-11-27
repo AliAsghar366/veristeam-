@@ -1,0 +1,27 @@
+# Local development stack. Secrets here are throwaway dev values.
+services:
+  db:
+    image: postgres:16
+    environment: {POSTGRES_USER: veristream, POSTGRES_PASSWORD: veristream, POSTGRES_DB: veristream}
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck: {test: ["CMD-SHELL", "pg_isready -U veristream"], interval: 5s, retries: 10}
+  api:
+    build: .
+    env_file: .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://veristream:veristream@db:5432/veristream
+      JWT_SECRET: dev-only-jwt-secret-dev-only-jwt-secret
+    depends_on: {db: {condition: service_healthy}}
+    ports: ["8000:8000"]
+  listener:   # blockchain event sync + reconciliation (only needed with CHAIN_MODE=web3)
+    build: .
+    command: python -m app.workers.listener
+    env_file: .env.example
+    environment:
+      DATABASE_URL: postgresql+psycopg://veristream:veristream@db:5432/veristream
+      JWT_SECRET: dev-only-jwt-secret-dev-only-jwt-secret
+    depends_on: {db: {condition: service_healthy}}
+    profiles: ["chain"]
+volumes:
+  pgdata:

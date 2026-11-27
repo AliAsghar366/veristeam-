@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+*.db
+.pytest_cache/
+# secrets must never be committed
+*.pem
+*.key
+# foundry
+contracts/out/
+contracts/cache/
+contracts/lib/
+contracts/broadcast/

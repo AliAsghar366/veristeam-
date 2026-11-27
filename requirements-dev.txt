@@ -1,0 +1,5 @@
+-r requirements.txt
+pytest>=8
+httpx>=0.27
+py-solc-x>=2.0      # compile contracts / EVM tests
+eth-tester[py-evm]>=0.12.0b1
