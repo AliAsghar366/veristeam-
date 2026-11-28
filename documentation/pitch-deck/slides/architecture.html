@@ -1,0 +1,20 @@
+<section id="architecture" class="alt" data-transition="fade">
+<p class="eyebrow">Tech · architecture</p>
+<h2>Three tiers, one source of truth</h2>
+<div class="flow in" style="--i:1">
+<div class="node" style="width:420px"><p class="tag">BROWSER</p><h3>Next.js 15 app</h3><p class="body">React 19, React Three Fiber, wagmi + viem. Never decides balances.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node key" style="width:460px"><p class="tag">BACKEND</p><h3>FastAPI services</h3><p class="body">Escrow, streams, verification, settlement, disputes, audit, webhooks.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node" style="width:420px"><p class="tag">DATABASE</p><h3>PostgreSQL 16</h3><p class="body">Append-only ledger, audit log, exact integer amounts.</p></div>
+</div>
+<div class="flow in" style="--i:2">
+<div class="node" style="width:420px"><p class="tag">WALLET</p><h3>Signs the deposit</h3><p class="body">The app never sees a key.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#A78BFA"></x-shape>
+<div class="node key" style="width:460px"><p class="tag">AVALANCHE FUJI · SOLIDITY 0.8.24</p><h3>Four contracts</h3><p class="body">AgentRegistry, EscrowManager, PaymentStream, VerificationRegistry.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#A78BFA"></x-shape>
+<div class="node" style="width:420px"><p class="tag">EVENT LISTENER</p><h3>Confirms, then updates</h3><p class="body">Confirmations, dedupe, reorg handling, then WebSocket and webhooks.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Top row is the application path: the browser talks to FastAPI over REST and one authenticated WebSocket; FastAPI owns the business rules and the database. Bottom row is the money path: the payer’s wallet signs the deposit into the escrow contract; the backend operator key can advance the lifecycle but can only ever pay the payer or provider recorded in the escrow. The event listener applies state changes only after the chain confirms them.</aside>
+</section>

@@ -20,3 +20,5 @@ deployments/*.json
 # demo recording intermediates (the committed film is documentation/demo/veristream-demo.mp4)
 documentation/demo/.raw/
 documentation/demo/*.webm
+# pitch deck build intermediates (slide pictures used to pack the .pptx)
+documentation/pitch-deck/.build/

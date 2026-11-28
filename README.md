@@ -9,6 +9,7 @@ settlement on Avalanche. A project by **Guardians of the Gits** (Asghar and Fati
 
 | | |
 |---|---|
+| Pitch deck (17 slides) | [PDF](documentation/pitch-deck/VeriStream_Pitch_Deck.pdf) · [PowerPoint](documentation/pitch-deck/VeriStream_Pitch_Deck.pptx) · [speaker notes](documentation/pitch-deck/SPEAKER_NOTES.md) |
 | Demo video (silent, captioned, about 3 minutes) | [`documentation/demo/veristream-demo.mp4`](documentation/demo/veristream-demo.mp4) |
 | Try it yourself | [Demo accounts](#try-it-in-two-minutes-demo-accounts): one click, no wallet needed |
 | Test evidence | [End-to-end test report](documentation/E2E_TEST_REPORT.md) |
@@ -144,11 +145,11 @@ app/                    FastAPI backend
 contracts/src/          AgentRegistry · EscrowManager · PaymentStream · VerificationRegistry
 frontend/               Next.js app, vitest unit tests, Playwright e2e against this backend
   src/components/3d/    models.tsx (procedural models) · NetworkScene · StatusScene · static fallbacks
-  scripts/              screenshots.mjs · demo-video.mjs (regenerate the documentation media from a running demo)
+  scripts/              screenshots.mjs · demo-video.mjs · pitch-deck.mjs (regenerate the documentation media)
 migrations/             Alembic (verified on PostgreSQL 16)
 scripts/                run_demo.py · compile / deploy / verify contracts · fuji_demo.py · devnode.py
 shared/                 generated integration contracts (OpenAPI, enums, error codes, event contracts)
-documentation/          PRD, architecture, security, QA and e2e reports, deployment, guides, screenshots, demo video
+documentation/          PRD, architecture, security, QA and e2e reports, deployment, guides, screenshots, demo video, pitch deck
 tests/                  backend tests
 ```
 
@@ -247,6 +248,10 @@ npm run build && npm run e2e                             # browser e2e: starts t
 
 Regenerate the screenshots and the demo video from a running demo stack:
 `cd frontend && node scripts/screenshots.mjs` and `node scripts/demo-video.mjs` (`PW_CHANNEL=msedge` or `chrome` renders the 3D on the GPU).
+
+Rebuild the pitch deck after editing `documentation/pitch-deck/slides/*.html` or `deck.css`:
+`cd frontend && node scripts/pitch-deck.mjs` (PDF, `index.html`, speaker notes), then
+`python scripts/build_pitch_deck_pptx.py` for the PowerPoint file (needs `pip install python-pptx`).
 
 ## Known limits
 
