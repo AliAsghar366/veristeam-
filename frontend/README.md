@@ -20,8 +20,8 @@ npm test                          # unit tests
 npm run build && npm run e2e      # end-to-end (starts the backend with a simulated chain + `next start`)
 ```
 
-`npm run e2e` expects the backend's Python environment: `VS_PYTHON=/path/to/venv/bin/python npm run e2e`.
-Browser: Playwright's Chromium (`CHROMIUM_PATH` overrides the executable).
+`npm run e2e` uses the repo's `.venv` Python when it exists (`VS_PYTHON=/path/to/python` overrides it) and Playwright's own
+Chromium (`npx playwright install chromium` once; `CHROMIUM_PATH` overrides the executable). Works on Linux, macOS and Windows.
 
 ## Behaviour notes
 * Wallet connection and app login are separate. Wallet ownership is proven by a signed challenge; the app never touches keys.
@@ -29,7 +29,12 @@ Browser: Playwright's Chromium (`CHROMIUM_PATH` overrides the executable).
 * Every dashboard figure comes from the API; empty/loading/error states are implemented everywhere.
 * Transactions are shown as submitted → pending → confirmed / failed; stream pages separate **off-chain accounting** from **on-chain settlement**.
 * Visual system: glassmorphism (translucent blurred surfaces, gradient hairline borders, ambient aurora backdrop, film grain) defined as tokens/classes in `src/styles/globals.css`; Inter / Sora / JetBrains Mono; lucide icons; no emoji anywhere.
-* 3D: glass transmission crystal lit by a Poly Haven HDRI, a glTF robot mascot and glass agent nodes. Renders only while visible, respects
-  `prefers-reduced-motion`, falls back to a static list / SVG without WebGL, and honours `prefers-reduced-transparency`.
+* 3D: every model looks like what its label says and mirrors backend state. A glass hexagonal **blockchain core** with a ring of linked
+  blocks; one **agent model per category** (magnifying glass, candlestick chart, database stack, processor chip, shield, coins, robot head);
+  an **escrow vault** whose door, wheel and bolts follow the escrow status; a **verification shield** whose emblem follows the result.
+  All procedural (`src/components/3d/models.tsx`), lit by a Poly Haven HDRI, plus the glTF robot mascot. Scenes render only while visible,
+  respect `prefers-reduced-motion`, degrade to a cheaper material and then a static list / SVG / icon, and honour `prefers-reduced-transparency`.
+* Demo accounts: when the backend runs with `DEMO_ACCOUNTS=true` on the simulated chain, `/login` lists one-click sign-ins (payer, provider, admin).
+* `node scripts/screenshots.mjs` and `node scripts/demo-video.mjs` regenerate `documentation/screenshots` and `documentation/demo` from a running demo stack.
 * Third-party assets (HDRI, GLB, photos, fonts, icons) and their licenses are listed in `public/ATTRIBUTION.md`.
 * Not in this release (the backend has no API for them): webhook configuration, request logs, agent reputation. The UI says so instead of faking data.

@@ -1,4 +1,4 @@
-"""Operational CLI:  python -m app.cli promote-admin you@example.com | reconcile | sync-once"""
+"""Operational CLI:  python -m app.cli promote-admin you@example.com | reconcile | sync-once | seed-demo"""
 from __future__ import annotations
 
 import argparse
@@ -18,6 +18,7 @@ def main() -> None:
     pa.add_argument("email")
     sub.add_parser("reconcile", help="compare DB escrows/streams with chain + ledger state")
     sub.add_parser("sync-once", help="run one blockchain event synchronization pass")
+    sub.add_parser("seed-demo", help="create the demo accounts and agents (simulated chain only; the API also does this on start when DEMO_ACCOUNTS=true)")
     args = p.parse_args()
 
     with SessionLocal() as db:
@@ -32,6 +33,12 @@ def main() -> None:
             from app.workers.tasks import reconcile_escrows, reconcile_streams
 
             print(json.dumps({"escrows": reconcile_escrows(db), "streams": reconcile_streams(db)}, indent=2))
+        elif args.cmd == "seed-demo":
+            from app.demo import ensure_demo
+
+            for a in ensure_demo(db):
+                print(f"{a['persona']:<9} {a['email']:<28} role={a['role']}")
+            print("password: DEMO_PASSWORD (default in app/core/config.py)")
         elif args.cmd == "sync-once":
             from app.blockchain.event_listener import ChainSync
 

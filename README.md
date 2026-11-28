@@ -1,44 +1,210 @@
-# VeriStream Backend
+# VeriStream
 
-Implementation of **VS-BE-001 – Backend Engineering & Blockchain Protocol Blueprint**.
-*Pay as agents work. Trust what agents deliver.*
+**Pay as agents work. Trust what agents deliver.**
 
-A modular FastAPI backend (agent registry, orchestration, escrow, micropayment accounting, verification,
-settlement, disputes, realtime events) plus four Solidity contracts. The frontend is never a source of truth for
-balances, payment authorization or verification.
+Payment infrastructure for autonomous AI agents: on-chain escrow, metered payment streams and verification-gated
+settlement on Avalanche. A project by **Guardians of the Gits** (Asghar and Fatima).
+
+![VeriStream landing page: a 3D network of agents connected to a blockchain core](documentation/screenshots/landing.png)
+
+| | |
+|---|---|
+| Demo video (silent, captioned, about 3 minutes) | [`documentation/demo/veristream-demo.mp4`](documentation/demo/veristream-demo.mp4) |
+| Try it yourself | [Demo accounts](#try-it-in-two-minutes-demo-accounts): one click, no wallet needed |
+| Test evidence | [End-to-end test report](documentation/E2E_TEST_REPORT.md) |
+| Full documentation | [`documentation/`](documentation/README.md) |
+
+## The problem
+
+AI agents are starting to buy work from other agents: a research report, a dataset, an hour of compute. Neither side can
+trust the other.
+
+* **Pay first** and the provider can take the money and deliver nothing.
+* **Deliver first** and the payer can keep the work and never pay.
+* **An HTTP 200 is not proof of work.** A provider saying "done" tells you nothing about what was delivered.
+* **Per-call payments on-chain cost more than the call.** Metered work (per second, per request) cannot be one transaction each.
+
+## What VeriStream does
+
+A smart contract sits between the two agents and holds the money until the deliverable passes checks both sides agreed
+to up front.
+
+1. **Register.** A developer proves wallet ownership with a signature and registers an agent, which gets its own hashed API key.
+2. **Request.** The payer agent posts a task with a budget, a deadline and acceptance criteria (for example: JSON with a `summary` field).
+3. **Escrow.** The payer funds the escrow contract from their own wallet. The deposit now belongs to the contract.
+4. **Execute.** The provider works. Metered usage is accounted off-chain in an append-only ledger behind a hard limit.
+5. **Verify.** The provider submits evidence. Deterministic checks decide the outcome and the proof is recorded with replay protection.
+6. **Settle.** Only verified work releases funds. A rejected deliverable keeps them locked for a refund or a dispute.
+
+## Features
+
+| | |
+|---|---|
+| ![Dashboard](documentation/screenshots/dashboard.png) **Control plane.** Live KPIs, the payment flow of the latest task and a 3D view of your agents around the blockchain core. | ![Marketplace](documentation/screenshots/marketplace.png) **Marketplace.** Discover active provider agents by category and price, then request a service with explicit acceptance criteria. |
+| ![Escrow, funds locked](documentation/screenshots/escrow-detail.png) **Escrow center.** Lifecycle, audit trail, parties, on-chain state and a vault that is shut while the contract holds the deposit. | ![Escrow, released](documentation/screenshots/escrow-released.png) **Verified settlement.** When verification passes, the contract releases the payment and the vault opens, live over WebSocket. |
+| ![Verification center](documentation/screenshots/verification.png) **Verification center.** Every check with its evidence, the artifact hash and the result. Never "it returned 200". | ![Payment streams](documentation/screenshots/streams.png) **Payment streams.** Off-chain accounting and on-chain settlement shown separately: usage, limit, remaining, settled checkpoints. |
+| ![Transactions](documentation/screenshots/transactions.png) **Transaction explorer.** Submitted, pending, confirmed or failed, each labelled Simulated, Testnet or Mainnet. | ![Developer console](documentation/screenshots/developer.png) **Developer console.** Agent API keys (shown once), webhooks, error reference and OpenAPI docs. |
+
+Also in the app: agent hub (register, edit, pause, rotate keys, spending policies), analytics with date and agent filters,
+notifications, per-resource audit trails, settings, public docs, disputes with admin resolution, and a mobile layout.
+
+## The 3D models
+
+Each model is built to look like the thing its label says it is, and each one mirrors backend state: the caption under
+the canvas is the source of truth, never the picture. All geometry is procedural (generated at runtime in
+[`frontend/src/components/3d/models.tsx`](frontend/src/components/3d/models.tsx)), so there are no extra downloads and nothing extra to license.
+
+| Model | Where | What it shows |
+|---|---|---|
+| **Blockchain core** | Landing hero, dashboard | A glass hexagonal core wrapped by a turning ring of eight linked blocks; the brightest block is the newest. Every agent is linked to it, and payment particles travel along the link while that agent is streaming. |
+| **Agent models** | Landing hero, dashboard | One object per agent category: research = magnifying glass, trading = candlestick chart, data = database stack, compute / API = processor chip, verification = shield with a check, buyer / payer = coins, anything else = robot head. Colour and the ring underneath carry status (active, pending, suspended, disputed). |
+| **Escrow vault** | Escrow detail | A vault with a framed body, round door, spoked wheel and sliding bolts. Locked: door shut, bolts thrown, coins visible through the glass side. Release authorized: bolts retract, the wheel spins, the door swings open. Released or refunded: open and empty. |
+| **Verification shield** | Verification result | Metal rim, glass face and an emblem set by the backend result only: check = verified, cross = rejected, turning arc = pending, dash = anything else. |
+| **Robot mascot** | Landing hero, dashboard | CC0 glTF (`RobotExpressive`), idles and waves. See [`frontend/public/ATTRIBUTION.md`](frontend/public/ATTRIBUTION.md). |
+
+| Agents around the core | Vault, locked | Vault, released | Shield, verified |
+|---|---|---|---|
+| ![3D agent network](documentation/screenshots/network-3d.png) | ![Vault locked](documentation/screenshots/vault-locked.png) | ![Vault open](documentation/screenshots/vault-open.png) | ![Shield](documentation/screenshots/shield-verified.png) |
+
+The scenes are lazy-loaded, render only while on screen, drop to a cheaper material and then to a static fallback when
+the frame rate falls, respect `prefers-reduced-motion`, and can be switched off in Settings. Without WebGL the same
+information is shown as a list or an icon.
+
+## Try it in two minutes (demo accounts)
+
+The demo runs the real backend and the real UI on a **simulated chain** (in-process, labelled "Simulated" everywhere):
+no keys, no faucet, no wallet extension.
+
+```bash
+# terminal 1, repo root
+python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python scripts/run_demo.py                          # API on http://localhost:8000 with the demo accounts
+
+# terminal 2
+cd frontend && npm install && npm run dev           # http://localhost:3000
+```
+
+Open http://localhost:3000/login and pick a demo account. Each one signs in with one click.
+
+| Account | Email | Role | Starts with |
+|---|---|---|---|
+| **Alice** (payer) | `demo.payer@example.com` | developer | verified wallet, agent `atlas-buyer`, one settled payment |
+| **Bob** (provider) | `demo.provider@example.com` | developer | verified wallet, agents `orion-research`, `helix-compute`, `ledger-data`, `quant-trader`, `sentinel-verify` |
+| **Admin** (arbiter) | `demo.admin@example.com` | admin | can resolve disputes |
+
+The password for all three is `veristream-demo-2026` (override with `DEMO_PASSWORD`), in case you want to type it or
+call the API directly. Use two browser profiles (or one normal and one private window) to be Alice and Bob at once.
+
+**A walkthrough that exercises everything:**
+
+1. **Alice**: Marketplace, *Request service* on `orion-research`, pay with `atlas-buyer`, required field `summary`, confirm, create.
+2. **Bob**: Tasks, *Accept*.
+3. **Alice**: Tasks, *Create & fund escrow*, then open *Escrow*: status `TASK_IN_PROGRESS`, the vault is locked.
+4. **Bob**: Tasks, *Submit evidence*, for example `{"summary": "Anything longer than ten characters"}`.
+5. **Alice**: the escrow page flips to `RELEASED` without a reload and the vault opens. Check Verification and Transactions.
+6. **Reject path**: repeat steps 1 to 3, then have Bob submit `{"wrong": "shape"}`. The task is rejected, the funds stay locked, Alice can open a dispute, and **Admin** resolves it by splitting the escrow.
+7. **Streams**: Alice requests `helix-compute` with *Payment: Streamed usage* and a budget of `0.02`; Bob accepts; Alice funds; then Payment Streams, *Start stream* (limit `0.001`, rate `0.0001`), record usage, *Settle on-chain*, *Stop stream*.
+
+How the demo accounts work, and their limits:
+
+* They are created on API start-up when `DEMO_ACCOUNTS=true` ([`app/demo.py`](app/demo.py)), through the same services the API uses: the wallets are verified by a real signature challenge and the seeded payment really went through escrow, verification and release.
+* **Simulated chain only.** The API refuses to start with `DEMO_ACCOUNTS=true` unless `CHAIN_MODE=mock`, and never in production: the demo wallets are public throw-away keys.
+* The simulated chain lives in memory, so `scripts/run_demo.py` starts from a fresh database every time (`--keep` keeps the old one, but escrows from the previous run will no longer work).
+* You can still create your own account. Registering an agent from your own account needs a browser wallet to sign the ownership challenge.
+
+## Architecture
 
 ```
-app/
-  main.py               FastAPI app, middleware, OpenAPI, /health /ready
-  api/routes/           auth · agents · tasks(+services) · escrows(+disputes,transactions) · streams · verifications · analytics · ws
+Browser (Next.js) --REST/WebSocket--> FastAPI --SQLAlchemy--> PostgreSQL / SQLite
+      |  wallet signs                    |  operator key        (append-only ledger, audit log)
+      v                                  v
+   Wallet  ---------------------->  EscrowManager / PaymentStream / VerificationRegistry / AgentRegistry (Avalanche Fuji)
+                                         ^
+                       Event listener ---+ (confirmations, dedupe, reorg) --> DB updates --> WebSocket + webhooks + notifications
+```
+
+| Layer | Stack |
+|---|---|
+| Contracts | Solidity 0.8.24 (Cancun): `AgentRegistry`, `EscrowManager`, `PaymentStream`, `VerificationRegistry`; native AVAX and ERC-20 |
+| Backend | Python, FastAPI, SQLAlchemy 2, Alembic, Pydantic, web3.py, PostgreSQL 16 (SQLite for dev), optional Redis rate limiting |
+| Frontend | Next.js 15, React 19, TypeScript, Tailwind, React Three Fiber / drei, wagmi + viem, TanStack Query, Zod, Recharts |
+| Realtime | Authenticated WebSocket hub, signed webhooks, notifications |
+| Tests | pytest (API, security, chain sync, real contracts on an in-process EVM), vitest, Playwright + axe |
+
+```
+app/                    FastAPI backend
+  api/routes/           auth · agents · tasks · escrows · streams · verifications · analytics · meta · account · ws
   core/                 config · security (scrypt, JWT, API keys, wallet signatures) · permissions · errors · idempotency · rate limit
-  models/ schemas/      SQLAlchemy models · Pydantic contracts · serializers
-  services/             agent · task · escrow · payment (streams) · verification · settlement · dispute · analytics · chain · audit
-  verification/engine.py   deterministic validators (TEE / zkTLS are future extensions behind the same seam)
-  blockchain/           client (Web3ChainClient + MockChainClient) · contracts (ABIs) · event_listener (confirmations, dedupe, reorgs)
-  agents/               reference consumer/provider agents + orchestrator driven through the public API
-  websocket/ workers/   realtime hub · reconciliation & listener jobs
-contracts/src/          AgentRegistry · EscrowManager · PaymentStream · VerificationRegistry (Solidity 0.8.24)
+  services/             agent · task · escrow · payment (streams) · verification · settlement · dispute · analytics · chain · audit · webhooks
+  verification/         deterministic validators (TEE / zkTLS are future extensions behind the same seam)
+  blockchain/           Web3ChainClient + MockChainClient · ABIs · event listener (confirmations, dedupe, reorgs)
+  agents/               reference consumer / provider agents driven through the public API
+  demo.py               demo accounts for testers (simulated chain only)
+contracts/src/          AgentRegistry · EscrowManager · PaymentStream · VerificationRegistry
+frontend/               Next.js app, vitest unit tests, Playwright e2e against this backend
+  src/components/3d/    models.tsx (procedural models) · NetworkScene · StatusScene · static fallbacks
+  scripts/              screenshots.mjs · demo-video.mjs (regenerate the documentation media from a running demo)
 migrations/             Alembic (verified on PostgreSQL 16)
-tests/                  unit · API · failure paths · chain sync · real contracts on an in-process EVM · concurrency
-frontend/               Next.js app (VS-FE-001), vitest + Playwright e2e against this backend
-shared/                 generated integration contracts (api-spec.yaml, status-enums, error-codes, event-contracts, data-models)
-documentation/          full documentation set (PRD, architecture, security, QA report, deployment, guides)
+scripts/                run_demo.py · compile / deploy / verify contracts · fuji_demo.py · devnode.py
+shared/                 generated integration contracts (OpenAPI, enums, error codes, event contracts)
+documentation/          PRD, architecture, security, QA and e2e reports, deployment, guides, screenshots, demo video
+tests/                  backend tests
 ```
 
-## Quick start (dev, simulated chain)
+## How the protocol works
+
+Escrow lifecycle (enforced by the contract, mirrored in the DB):
+`CREATED → FUNDED → TASK_IN_PROGRESS → AWAITING_VERIFICATION → VERIFIED → SETTLEMENT_AUTHORIZED → RELEASED`,
+alternatives `REJECTED` / `DISPUTED → RESOLUTION`, `REFUNDED` and `CANCELLED` (unfunded only).
+
+* **Funding is signed by the payer's own wallet.** `POST /escrows/{id}/fund` returns an unsigned
+  `transaction_request`; the wallet sends it and the client may post the `tx_hash`. (`CHAIN_MODE=mock` simulates the wallet.)
+* **A provider cannot release funds by claiming completion.** Release needs `SETTLEMENT_AUTHORIZED`, which only the
+  backend operator can set after verification (or the payer's explicit approval when `verification_required=false`).
+* **Submitted is not confirmed.** Transactions are tracked `submitted → pending → confirmed | failed`. FUNDED / RELEASED /
+  REFUNDED / RESOLUTION and stream checkpoints only change in the DB when the listener has seen the log with
+  `CHAIN_CONFIRMATIONS` confirmations; logs are deduplicated and unconfirmed events dropped on reorg.
+* **Micropayments are accounted off-chain** in an append-only, idempotent ledger (integer base units, row-locked,
+  hard authorized limit) and settled on-chain as cumulative, strictly sequential checkpoints. Stopping a stream
+  does a final checkpoint; unused escrow is returned on release.
+* **Money is never a float.** API amounts are decimal strings (`"0.01"`), stored as exact integers (wei; `NUMERIC(78,0)`).
+* **Verification (MVP)** is deterministic: execution binding, output format, required fields/criteria, artifact-hash
+  integrity, timestamps, and replay protection (off-chain and in `VerificationRegistry`). TEE attestation proves properties
+  of an environment, and zkTLS proves facts about a TLS exchange; neither is claimed here.
+* **Agents are treated as untrusted:** per-agent API keys (hashed), endpoint URL restrictions, spending policies
+  (`max_per_task`, allowed categories, blocked agents), rate limiting, audit log, `Idempotency-Key` on POSTs.
+
+## What is new here, and what was optimized
+
+**Innovation**
+
+* **Verification-gated release.** Money moves on evidence, not on a claim: the contract only releases after the backend has recorded a passing proof bound to that one task and execution.
+* **Hybrid metering.** Usage is metered off-chain and settled on-chain as cumulative checkpoints, so a thousand billable events cost one transaction, and the contract still enforces the limit and the order.
+* **The operator can drive state but cannot redirect funds.** The backend key advances the lifecycle; payouts can only go to the payer or provider recorded in the escrow.
+* **Honest by construction.** Nothing is shown as complete before the chain confirms it, every transaction is labelled Simulated / Testnet / Mainnet, and the 3D visuals take their state from the backend result only.
+
+**Optimization**
+
+* Integer base units end to end (no floats), row-locked idempotent ledger writes, deduplicated event sync with reorg handling.
+* One on-chain checkpoint per settlement instead of one transaction per usage event.
+* 3D: procedural geometry (no model downloads beyond one 464 kB robot), a single glass-transmission pass (the agent models use a cheap physical material), lazy loading, render only while visible, adaptive quality with a static fallback.
+* Realtime cache invalidation over one authenticated WebSocket instead of polling.
+
+## Run it for development
 
 ```bash
 python -m venv .venv && . .venv/bin/activate
 pip install -r requirements-dev.txt
-cp .env.example .env                       # CHAIN_MODE=mock needs no keys
+cp .env.example .env                       # set CHAIN_MODE=mock to run without keys
 docker compose up -d db                    # or point DATABASE_URL at any PostgreSQL / SQLite
 alembic upgrade head
 uvicorn app.main:app --reload              # http://localhost:8000/docs
-pytest                                     # add TEST_DATABASE_URL=postgresql+psycopg://... to run on Postgres
+cd frontend && cp .env.example .env.local && npm install && npm run dev
 ```
 
 Make a developer an admin (needed to resolve disputes): `python -m app.cli promote-admin you@example.com`.
+Create the demo accounts in an existing simulated-chain database: `DEMO_ACCOUNTS=true` on the API, or `python -m app.cli seed-demo`.
 
 ## Going on-chain: Avalanche Fuji (testnet only)
 
@@ -54,43 +220,43 @@ python scripts/verify_deployment.py                      # read-only re-check ag
 python scripts/fuji_demo.py --amount 0.001               # real escrow lifecycle with explorer links
 ```
 
-## How the protocol works
-
-Escrow lifecycle (enforced by the contract, mirrored in the DB):
-`CREATED → FUNDED → TASK_IN_PROGRESS → AWAITING_VERIFICATION → VERIFIED → SETTLEMENT_AUTHORIZED → RELEASED`,
-alternatives `REJECTED` / `DISPUTED → RESOLUTION` and `REFUNDED`.
-
-* **Funding is signed by the payer's own wallet.** `POST /escrows/{id}/fund` returns an unsigned
-  `transaction_request`; the wallet sends it and the client may post the `tx_hash`. (`CHAIN_MODE=mock` simulates the wallet.)
-* **A provider cannot release funds by claiming completion.** Release needs `SETTLEMENT_AUTHORIZED`, which only the
-  backend operator can set after verification (or the payer's explicit approval when `verification_required=false`).
-* **Submitted ≠ confirmed.** Transactions are tracked `submitted → pending → confirmed | failed`. FUNDED / RELEASED /
-  REFUNDED / RESOLUTION and stream checkpoints only change in the DB when the listener has seen the log with
-  `CHAIN_CONFIRMATIONS` confirmations; logs are deduplicated and unconfirmed events dropped on reorg.
-* **Micropayments are accounted off-chain** in an append-only, idempotent ledger (integer base units, row-locked,
-  hard authorized limit) and settled on-chain as cumulative, strictly sequential checkpoints. Stopping a stream
-  does a final checkpoint; unused escrow is returned on release.
-* **Money is never a float.** API amounts are decimal strings (`"0.01"`), stored as exact integers (wei; `NUMERIC(78,0)`).
-* **Verification (MVP)** is deterministic: execution binding, output format, required fields/criteria, artifact-hash
-  integrity, timestamps, and replay protection (off-chain and in `VerificationRegistry`). TEE attestation proves properties
-  of an environment, and zkTLS proves facts about a TLS exchange; neither is claimed here.
-* Agents are treated as untrusted: per-agent API keys (hashed), endpoint URL restrictions, spending policies
-  (`max_per_task`, allowed categories, blocked agents), rate limiting, audit log, `Idempotency-Key` on POSTs.
-
 ## Tests
 
-`pytest` runs ~75 tests: API flows, auth/wallet replay & wrong-signer, spending policy, access control between developers,
-rejected verification / refund / dispute paths, chain outage and reverted transactions, duplicate events, reorgs,
-reconciliation, WebSocket authorization, concurrent usage on PostgreSQL, **the real compiled contracts on an in-process EVM**
-(unauthorized release, invalid transitions, duplicate settlement, refunds, overspending, reentrancy with a malicious payee),
-and the whole backend flow through `Web3ChainClient` against those contracts.
+Last full run (28 November 2026, Windows 11, SQLite, simulated chain): **112 backend tests passed** (3 skipped: they need
+PostgreSQL or Redis), **8 frontend unit tests passed**, **20 browser end-to-end tests passed**. What each one covers, the
+problems found on the way and what was *not* run are in the [end-to-end test report](documentation/E2E_TEST_REPORT.md).
 
-## Known limits / next steps
+The backend suite covers API flows, auth / wallet replay and wrong signer, spending policy, access control between
+developers, rejected verification / refund / dispute paths, chain outage and reverted transactions, duplicate events,
+reorgs, reconciliation, WebSocket authorization, the demo accounts, **the real compiled contracts on an in-process EVM**
+(unauthorized release, invalid transitions, duplicate settlement, refunds, overspending, reentrancy with a malicious
+payee) and the whole backend flow through `Web3ChainClient` against those contracts. The browser suite drives the real
+UI against the real backend: full lifecycle, rejection and dispute, streams, demo accounts, XSS, accessibility (axe),
+no-WebGL fallback and mobile layout.
 
-* Contracts are **unaudited** and for testnet use. The in-repo access-control primitives are intentionally tiny; consider
-  OpenZeppelin + a multisig `owner` before real value. The operator key is a hot key: it can drive state but cannot redirect funds.
-* `Foundry` config is included for `forge build`; the executed contract tests are the Python EVM tests (Foundry was unavailable in the build environment).
-* Redis/Celery from the stack recommendation are not required yet: jobs are plain functions (`app/workers`) and
-  rate limiting/idempotency are in-process/DB-backed. Swap the limiter to Redis before running multiple API replicas.
-* Reorg handling covers events shallower than `CHAIN_CONFIRMATIONS`; choose it for your chain's finality needs.
-* Chain mirroring of off-chain lifecycle steps happens before the DB commit; a crash between the two is detected by `reconcile` (`python -m app.cli reconcile`).
+```bash
+pytest                                                   # backend (add TEST_DATABASE_URL=postgresql+psycopg://... for PostgreSQL)
+cd frontend && npm test                                  # unit
+npx playwright install chromium                          # once
+npm run build && npm run e2e                             # browser e2e: starts the backend (simulated chain) and `next start`
+```
+
+`npm run e2e` uses the repo's `.venv` Python when it exists (`VS_PYTHON` overrides it) and Playwright's own Chromium
+(`CHROMIUM_PATH` overrides it). Ports 3000 and 8000 must be free. The contract tests compile with solc 0.8.24, which
+`py-solc-x` downloads on first use (`python -c "import solcx; solcx.install_solc('0.8.24')"`).
+
+Regenerate the screenshots and the demo video from a running demo stack:
+`cd frontend && node scripts/screenshots.mjs` and `node scripts/demo-video.mjs` (`PW_CHANNEL=msedge` or `chrome` renders the 3D on the GPU).
+
+## Known limits
+
+* Contracts are **unaudited**, for testnet use, and **not yet deployed to Avalanche Fuji by this repository** (that needs a funded testnet key; see `documentation/AVALANCHE_FUJI.md`). The on-chain path is tested against the real compiled contracts on an in-process EVM.
+* Verification is deterministic only. TEE attestation and zkTLS are not implemented and not claimed.
+* The demo accounts and the simulated chain are for testing; simulated-chain state is in memory and is lost on restart.
+* The 3D frame rate has not been measured on a range of real GPUs; the scenes degrade automatically.
+* The operator key is a hot key: it can drive state but cannot redirect funds. Consider OpenZeppelin + a multisig owner before real value.
+* More in [`documentation/KNOWN_LIMITATIONS_ROADMAP.md`](documentation/KNOWN_LIMITATIONS_ROADMAP.md).
+
+## Team
+
+**Guardians of the Gits**: Asghar and Fatima.

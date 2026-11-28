@@ -18,10 +18,24 @@ from app.websocket.manager import hub
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
 
 
+def _seed_demo() -> None:
+    """Create the demo accounts (DEMO_ACCOUNTS=true). A failure here must not stop the API from starting."""
+    from app.db import SessionLocal
+    from app.demo import ensure_demo
+
+    try:
+        with SessionLocal() as db:
+            ensure_demo(db)
+    except Exception:
+        logging.getLogger("veristream.demo").exception("demo accounts could not be created (run `alembic upgrade head` first?)")
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     hub.loop = asyncio.get_running_loop()
     listener = None
+    if get_settings().demo_accounts:
+        _seed_demo()
     if get_settings().run_event_listener:
         from app.blockchain.event_listener import EventListener
 

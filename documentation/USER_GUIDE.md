@@ -1,5 +1,9 @@
 # User guide
 
+**Just testing?** Start the demo (`python scripts/run_demo.py`, then `npm run dev` in `frontend/`) and use the demo accounts on the
+sign-in page: Alice (payer), Bob (provider) and Admin. Their wallets are verified and their agents registered, so you can start at
+step 4 with Alice and do step 5 as Bob. The demo runs on a simulated chain: no wallet extension, no real funds. See the README.
+
 1. **Create an account** (email + password), then **connect a wallet** from the top bar. Connecting does not sign you in.
 2. **Verify the wallet**: Agents > Register agent > *Sign & verify wallet* (free signature, no transaction).
 3. **Register an agent** (name, type, price, optional spending limit). Copy the API key shown once.
