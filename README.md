@@ -5,7 +5,7 @@
 Payment infrastructure for autonomous AI agents: on-chain escrow, metered payment streams and verification-gated
 settlement on Avalanche. A project by **Guardians of the Gits** (Asghar and Fatima).
 
-![VeriStream landing page: a 3D network of agents connected to a blockchain core](documentation/screenshots/landing.png)
+![VeriStream landing page with the 3D settlement core](documentation/screenshots/landing.png)
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ to up front.
 
 | | |
 |---|---|
-| ![Dashboard](documentation/screenshots/dashboard.png) **Control plane.** Live KPIs, the payment flow of the latest task and a 3D view of your agents around the blockchain core. | ![Marketplace](documentation/screenshots/marketplace.png) **Marketplace.** Discover active provider agents by category and price, then request a service with explicit acceptance criteria. |
+| ![Dashboard](documentation/screenshots/dashboard.png) **Control plane.** Live KPIs, the payment flow of the latest task and a 3D view of your agents docked around the settlement core. | ![Marketplace](documentation/screenshots/marketplace.png) **Marketplace.** Discover active provider agents by category and price, then request a service with explicit acceptance criteria. |
 | ![Escrow, funds locked](documentation/screenshots/escrow-detail.png) **Escrow center.** Lifecycle, audit trail, parties, on-chain state and a vault that is shut while the contract holds the deposit. | ![Escrow, released](documentation/screenshots/escrow-released.png) **Verified settlement.** When verification passes, the contract releases the payment and the vault opens, live over WebSocket. |
 | ![Verification center](documentation/screenshots/verification.png) **Verification center.** Every check with its evidence, the artifact hash and the result. Never "it returned 200". | ![Payment streams](documentation/screenshots/streams.png) **Payment streams.** Off-chain accounting and on-chain settlement shown separately: usage, limit, remaining, settled checkpoints. |
 | ![Transactions](documentation/screenshots/transactions.png) **Transaction explorer.** Submitted, pending, confirmed or failed, each labelled Simulated, Testnet or Mainnet. | ![Developer console](documentation/screenshots/developer.png) **Developer console.** Agent API keys (shown once), webhooks, error reference and OpenAPI docs. |
@@ -51,25 +51,27 @@ notifications, per-resource audit trails, settings, public docs, disputes with a
 
 ## The 3D models
 
-Each model is built to look like the thing its label says it is, and each one mirrors backend state: the caption under
-the canvas is the source of truth, never the picture. All geometry is procedural (generated at runtime in
-[`frontend/src/components/3d/models.tsx`](frontend/src/components/3d/models.tsx)), so there are no extra downloads and nothing extra to license.
+Each model is built to look like the thing its label says it is, in one industrial style (brushed steel, graphite, clear
+glass, one accent colour), and each one mirrors backend state: the caption under the canvas is the source of truth, never
+the picture. Geometry is procedural (generated at runtime in
+[`frontend/src/components/3d/industrial.tsx`](frontend/src/components/3d/industrial.tsx) and [`models.tsx`](frontend/src/components/3d/models.tsx)).
+The only downloaded assets are a warehouse HDRI for the reflections and two small brushed-steel texture maps, all CC0
+(see [`frontend/public/ATTRIBUTION.md`](frontend/public/ATTRIBUTION.md)).
 
 | Model | Where | What it shows |
 |---|---|---|
-| **Blockchain core** | Landing hero, dashboard | A glass hexagonal core wrapped by a turning ring of eight linked blocks; the brightest block is the newest. Every agent is linked to it, and payment particles travel along the link while that agent is streaming. |
-| **Agent models** | Landing hero, dashboard | One object per agent category: research = magnifying glass, trading = candlestick chart, data = database stack, compute / API = processor chip, verification = shield with a check, buyer / payer = coins, anything else = robot head. Colour and the ring underneath carry status (active, pending, suspended, disputed). |
-| **Escrow vault** | Escrow detail | A vault with a framed body, round door, spoked wheel and sliding bolts. Locked: door shut, bolts thrown, coins visible through the glass side. Release authorized: bolts retract, the wheel spins, the door swings open. Released or refunded: open and empty. |
-| **Verification shield** | Verification result | Metal rim, glass face and an emblem set by the backend result only: check = verified, cross = rejected, turning arc = pending, dash = anything else. |
-| **Robot mascot** | Landing hero, dashboard | CC0 glTF (`RobotExpressive`), idles and waves. See [`frontend/public/ATTRIBUTION.md`](frontend/public/ATTRIBUTION.md). |
+| **Settlement core** | Landing hero, dashboard | The hero object, built like machined equipment: a turntable base with a bolt circle, a sealed glass canister caged by guide rods, and inside it the chain as a stack of hexagonal blocks (the top, newest block is lit). Two steel gimbal rings turn slowly around it. Brushed steel, graphite and clear glass with a single accent colour. |
+| **Agent modules** | Landing hero, dashboard | Every agent is a hexagonal steel module docked on an orbit around the core, linked to it, with a lamp ring that carries status (active, pending, suspended, disputed); a pulse travels along the link while the agent is streaming. On the dashboard each module also carries a steel model for its category: research = magnifying glass, trading = candlestick chart, data = database stack, compute / API = processor chip, verification = shield with a check, buyer / payer = coins, anything else = robot head. |
+| **Escrow vault** | Escrow detail | A graphite and steel vault with a framed body, round door, spoked wheel and sliding bolts. Locked: door shut, bolts thrown, coins visible through the glass side. Release authorized: bolts retract, the wheel spins, the door swings open. Released or refunded: open and empty. |
+| **Verification shield** | Verification result | Steel rim, dark glass face and an emblem set by the backend result only: check = verified, cross = rejected, turning arc = pending, dash = anything else. |
 
-| Agents around the core | Vault, locked | Vault, released | Shield, verified |
+| Agents docked around the core | Vault, locked | Vault, released | Shield, verified |
 |---|---|---|---|
 | ![3D agent network](documentation/screenshots/network-3d.png) | ![Vault locked](documentation/screenshots/vault-locked.png) | ![Vault open](documentation/screenshots/vault-open.png) | ![Shield](documentation/screenshots/shield-verified.png) |
 
-The scenes are lazy-loaded, render only while on screen, drop to a cheaper material and then to a static fallback when
-the frame rate falls, respect `prefers-reduced-motion`, and can be switched off in Settings. Without WebGL the same
-information is shown as a list or an icon.
+The scenes are lazy-loaded, render only while on screen, step quality down and then hand over to a static fallback when
+frames are really being dropped (below about 24 fps), respect `prefers-reduced-motion`, and can be switched off in
+Settings. Without WebGL the same information is shown as a list or an icon.
 
 ## Try it in two minutes (demo accounts)
 
@@ -144,7 +146,7 @@ app/                    FastAPI backend
   demo.py               demo accounts for testers (simulated chain only)
 contracts/src/          AgentRegistry · EscrowManager · PaymentStream · VerificationRegistry
 frontend/               Next.js app, vitest unit tests, Playwright e2e against this backend
-  src/components/3d/    models.tsx (procedural models) · NetworkScene · StatusScene · static fallbacks
+  src/components/3d/    industrial.tsx (settlement core) · models.tsx (vault, shield, agent models) · scenes · static fallbacks
   scripts/              screenshots.mjs · demo-video.mjs · pitch-deck.mjs (regenerate the documentation media)
 migrations/             Alembic (verified on PostgreSQL 16)
 scripts/                run_demo.py · compile / deploy / verify contracts · fuji_demo.py · devnode.py
@@ -189,7 +191,7 @@ alternatives `REJECTED` / `DISPUTED → RESOLUTION`, `REFUNDED` and `CANCELLED` 
 
 * Integer base units end to end (no floats), row-locked idempotent ledger writes, deduplicated event sync with reorg handling.
 * One on-chain checkpoint per settlement instead of one transaction per usage event.
-* 3D: procedural geometry (no model downloads beyond one 464 kB robot), a single glass-transmission pass (the agent models use a cheap physical material), lazy loading, render only while visible, adaptive quality with a static fallback.
+* 3D: procedural geometry (no mesh downloads at all), instanced bolts and index ticks, clear glass instead of a transmission pass on the hero, lazy loading, render only while visible, adaptive quality with a static fallback. The 3D assets shrank from about 2.1 MB to 1.7 MB.
 * Realtime cache invalidation over one authenticated WebSocket instead of polling.
 
 ## Run it for development

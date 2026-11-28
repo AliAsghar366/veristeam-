@@ -20,6 +20,17 @@ This report covers the run made after the 3D model rework and the demo accounts 
 The 3 skipped backend tests need services that were not running on this machine: two PostgreSQL row-lock concurrency
 tests and one Redis-shared rate-limit test.
 
+### Re-run after the industrial 3D rework (same day)
+
+The landing hero was rebuilt as the machined "settlement core", the vault and shield were restyled to match, the robot
+mascot and the studio HDRI were removed, and the 3D quality monitor's give-up point was lowered from 40 fps to 24 fps.
+After that change: `tsc --noEmit` clean, `next build` clean, `npm test` **8 passed**, `npm run e2e` **20 passed** (2.3 min;
+the scenes are lighter, so the suite ran faster than the 6.5 min above). The backend was not touched and was not re-run.
+
+One finding from this pass: the default threshold of drei's `PerformanceMonitor` (40 fps on a 60 Hz display) switched the
+3D scenes to their static fallback on a machine that was simply capped at about 30 fps while rendering smoothly. The
+threshold is now 24 fps, so quality only steps down when frames are really being dropped.
+
 ## Core functionality, step by step
 
 Each row is a user-visible behaviour, how it was exercised, and what was asserted.

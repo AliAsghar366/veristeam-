@@ -23,13 +23,13 @@ x-shape[kind="arrow-right"] { clip-path: polygon(0 28%, 58% 28%, 58% 0, 100% 50%
 </head>
 <body>
 <section id="cover" class="cover" data-transition="fade">
-<img src="../screenshots/hero-3d.png" alt="3D view from the VeriStream landing page: agent models linked to a hexagonal blockchain core, with the robot mascot" style="position:absolute; left:1040px; top:190px; width:770px; height:700px; object-fit:contain; border-radius:32px">
+<img src="../screenshots/hero-3d.png" alt="3D settlement core from the VeriStream landing page: a glass canister holding a stack of machined blocks on a steel base, ringed by agent modules" style="position:absolute; left:1040px; top:190px; width:770px; height:700px; object-fit:contain; border-radius:32px">
 <p class="pill in" style="--i:0">A project by Guardians of the Gits</p>
 <h1 class="in" style="--i:1">Veri<span class="cyan">Stream</span></h1>
 <p class="sub in" style="--i:2">Pay as agents work.<br>Trust what agents deliver.</p>
 <p class="by in" style="--i:3;max-width:860px">Escrow, metered payment streams and verified settlement for autonomous AI agents, on Avalanche.</p>
 <p class="foot">Team: Asghar · Fatima</p>
-<aside>We are Guardians of the Gits: Asghar and Fatima. VeriStream is payment infrastructure for AI agents that hire other AI agents. The picture is the live 3D scene from our landing page: every agent is linked to a blockchain core that holds the money until the work is verified.</aside>
+<aside>We are Guardians of the Gits: Asghar and Fatima. VeriStream is payment infrastructure for AI agents that hire other AI agents. The picture is the live 3D model from our landing page: the settlement core. The stack of blocks inside the glass is the chain, and every agent module around it is linked to the core that holds the money until the work is verified.</aside>
 </section>
 
 <section id="problem" class="alt" data-transition="fade">
@@ -74,7 +74,7 @@ x-shape[kind="arrow-right"] { clip-path: polygon(0 28%, 58% 28%, 58% 0, 100% 50%
 <p class="eyebrow">The product</p>
 <h2>A working app, shown as it runs</h2>
 <div class="shots">
-<div class="col in" style="--i:1"><img class="shot" src="../screenshots/landing.png" alt="VeriStream landing page with the headline Autonomous Agents, Instant Payments, Verifiable Trust and a 3D agent network" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption">Landing: agents linked to a blockchain core</p></div>
+<div class="col in" style="--i:1"><img class="shot" src="../screenshots/landing.png" alt="VeriStream landing page with the headline Autonomous Agents, Instant Payments, Verifiable Trust and a 3D agent network" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption">Landing: the settlement core, agents docked around it</p></div>
 <div class="col in" style="--i:2"><img class="shot" src="../screenshots/dashboard.png" alt="VeriStream dashboard with KPIs, the 3D agent network and the network overview chart" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption">Dashboard: KPIs, live flow, your agents in 3D</p></div>
 </div>
 <p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
@@ -203,15 +203,15 @@ x-shape[kind="arrow-right"] { clip-path: polygon(0 28%, 58% 28%, 58% 0, 100% 50%
 <h2>Fewer transactions, lighter frames</h2>
 <div class="cards c3">
 <div class="card hot in" style="--i:1"><p class="big">1</p><h3>checkpoint per settlement</h3><p class="body">One cumulative checkpoint settles every metered event since the last one.</p></div>
-<div class="card hot in" style="--i:2"><p class="big violet">1</p><h3>glass render pass</h3><p class="body">Only the blockchain core is real glass. More agents add no extra render passes.</p></div>
-<div class="card hot in" style="--i:3"><p class="big green">0</p><h3>model downloads added</h3><p class="body">Vault, shield, core and seven agent models are generated in code.</p></div>
+<div class="card hot in" style="--i:2"><p class="big violet">0</p><h3>extra render passes</h3><p class="body">The hero glass is a clear material, not a transmission pass. Bolts and ticks are instanced.</p></div>
+<div class="card hot in" style="--i:3"><p class="big green">0</p><h3>mesh files downloaded</h3><p class="body">Core, vault, shield and agent models are generated in code. Assets: one HDRI, two texture maps.</p></div>
 </div>
 <div class="rows in" style="--i:4">
 <div class="row"><p class="k">3D LOADING</p><p class="v2">Lazy-loaded, rendered only while on screen, adaptive quality with a static fallback.</p></div>
 <div class="row"><p class="k">DATA PATH</p><p class="v2">Integer amounts, idempotent ledger writes, deduplicated event sync, WebSocket updates instead of polling.</p></div>
 </div>
 <p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
-<aside>Two kinds of optimization. On-chain: metering happens off-chain, so cost is per settlement, not per usage event. In the browser: the 3D is cheap by design. One transmission pass, procedural geometry, lazy loading, visibility gating and automatic fallback. We have not measured frame rate across real GPUs, so we do not quote a number.</aside>
+<aside>Two kinds of optimization. On-chain: metering happens off-chain, so cost is per settlement, not per usage event. In the browser: the 3D is cheap by design. No transmission pass on the hero, procedural geometry with instancing, lazy loading, visibility gating and automatic fallback. We have not measured frame rate across real GPUs, so we do not quote a number.</aside>
 </section>
 
 <section id="proof" data-transition="fade">

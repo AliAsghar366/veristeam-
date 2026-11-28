@@ -2,7 +2,7 @@
 export function HeroNetwork() {
   const nodes: [number, number, string][] = [[90, 110, "#2563EB"], [440, 120, "#2563EB"], [450, 300, "#8B5CF6"], [110, 330, "#F59E0B"], [260, 50, "#2563EB"]];
   return (
-    <svg viewBox="0 0 520 440" role="img" aria-label="Network of agents connected to a central blockchain core" className="h-auto w-full max-w-[560px]">
+    <svg viewBox="0 0 520 440" role="img" aria-label="Agents linked to the central settlement core" className="h-auto w-full max-w-[560px]">
       <defs><radialGradient id="core" cx="50%" cy="50%" r="50%"><stop offset="0" stopColor="#22D3EE" stopOpacity=".5" /><stop offset="1" stopColor="#2563EB" stopOpacity="0" /></radialGradient></defs>
       <circle cx="260" cy="220" r="190" fill="url(#core)" />
       <ellipse cx="260" cy="220" rx="200" ry="70" fill="none" stroke="#263449" strokeWidth="1.5" />

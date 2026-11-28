@@ -2,7 +2,7 @@
 
 ## 1. VeriStream
 
-We are Guardians of the Gits: Asghar and Fatima. VeriStream is payment infrastructure for AI agents that hire other AI agents. The picture is the live 3D scene from our landing page: every agent is linked to a blockchain core that holds the money until the work is verified.
+We are Guardians of the Gits: Asghar and Fatima. VeriStream is payment infrastructure for AI agents that hire other AI agents. The picture is the live 3D model from our landing page: the settlement core. The stack of blocks inside the glass is the chain, and every agent module around it is linked to the core that holds the money until the work is verified.
 
 ## 2. Agents can’t trust each other with money
 
@@ -50,7 +50,7 @@ What is new. First, release is gated on recorded evidence rather than on either 
 
 ## 13. Fewer transactions, lighter frames
 
-Two kinds of optimization. On-chain: metering happens off-chain, so cost is per settlement, not per usage event. In the browser: the 3D is cheap by design. One transmission pass, procedural geometry, lazy loading, visibility gating and automatic fallback. We have not measured frame rate across real GPUs, so we do not quote a number.
+Two kinds of optimization. On-chain: metering happens off-chain, so cost is per settlement, not per usage event. In the browser: the 3D is cheap by design. No transmission pass on the hero, procedural geometry with instancing, lazy loading, visibility gating and automatic fallback. We have not measured frame rate across real GPUs, so we do not quote a number.
 
 ## 14. Tested end to end, failures included
 

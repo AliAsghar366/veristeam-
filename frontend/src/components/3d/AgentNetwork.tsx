@@ -34,7 +34,7 @@ function StaticNetwork({ nodes, onSelect }: { nodes: NetNode[]; onSelect: (id: s
   );
 }
 
-export function AgentNetwork({ nodes, onSelect, className, showRobot = true, fallback, label }: { nodes: NetNode[]; onSelect: (id: string) => void; className?: string; showRobot?: boolean; fallback?: ReactNode; label?: string }) {
+export function AgentNetwork({ nodes, onSelect, className, variant = "network", fallback, label }: { nodes: NetNode[]; onSelect: (id: string) => void; className?: string; variant?: "hero" | "network"; fallback?: ReactNode; label?: string }) {
   const [mode, setMode] = useState<"pending" | "3d" | "static">("pending");
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
@@ -54,8 +54,8 @@ export function AgentNetwork({ nodes, onSelect, className, showRobot = true, fal
   }, []);
 
   return (
-    <div ref={host} className={cn("relative h-[380px] w-full overflow-hidden rounded-3xl", className)} data-testid="agent-network" data-mode={mode} role={mode === "3d" ? "img" : undefined} aria-label={mode === "3d" ? (label ?? "3D visualization of your agent network around the blockchain core") : undefined} style={{ WebkitMaskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)", maskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)" }}>
-      {mode === "3d" && visible && !prefs.reduce3d && <NetworkScene nodes={nodes} onSelect={onSelect} reducedMotion={reduced} showRobot={showRobot} onGiveUp={() => setMode("static")} />}
+    <div ref={host} className={cn("relative h-[380px] w-full overflow-hidden rounded-3xl", className)} data-testid="agent-network" data-mode={mode} role={mode === "3d" ? "img" : undefined} aria-label={mode === "3d" ? (label ?? "3D view of your agents docked around the settlement core") : undefined} style={{ WebkitMaskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)", maskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)" }}>
+      {mode === "3d" && visible && !prefs.reduce3d && <NetworkScene nodes={nodes} onSelect={onSelect} reducedMotion={reduced} variant={variant} onGiveUp={() => setMode("static")} />}
       {(mode === "static" || (mode === "3d" && prefs.reduce3d)) && (fallback ? <div data-testid="network-fallback" className="grid h-full place-items-center">{fallback}</div> : <StaticNetwork nodes={nodes} onSelect={onSelect} />)}
     </div>
   );

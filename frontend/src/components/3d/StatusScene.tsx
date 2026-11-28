@@ -31,10 +31,10 @@ function Shield({ tone, kind }: { tone: Tone; kind: ShieldKind }) {
 export default function StatusScene(p: { onGiveUp?: () => void; variant: "vault" | "shield"; tone: Tone; locked?: boolean; held?: boolean; kind?: ShieldKind }) {
   return (
     <Canvas camera={{ position: [0, 0.2, p.variant === "vault" ? 5.1 : 4.6], fov: 40 }} dpr={[1, 1.5]} gl={{ alpha: true, antialias: true }}>
-      <PerformanceMonitor ms={250} iterations={6} onDecline={() => p.onGiveUp?.()} />
-      <ambientLight intensity={0.5} /><pointLight position={[3, 3, 4]} intensity={45} color="#67E8F9" /><pointLight position={[-4, -1, 3]} intensity={35} color="#A78BFA" />
+      <PerformanceMonitor ms={250} iterations={6} bounds={(hz) => (hz > 90 ? [50, 90] : [24, 55])} onDecline={() => p.onGiveUp?.()} />
+      <ambientLight intensity={0.35} /><directionalLight position={[3, 4, 5]} intensity={2.2} color="#FFFFFF" /><pointLight position={[-4, 1, 3]} intensity={30} color="#22D3EE" />
       <Suspense fallback={null}>
-        <Environment files="/textures/studio.hdr" environmentIntensity={1.3} />
+        <Environment files="/textures/warehouse.hdr" environmentIntensity={1.15} />
         {p.variant === "vault" ? <Vault tone={p.tone} locked={!!p.locked} held={!!p.held} /> : <Shield tone={p.tone} kind={p.kind ?? "other"} />}
       </Suspense>
     </Canvas>
