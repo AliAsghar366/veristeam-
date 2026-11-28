@@ -3,6 +3,7 @@ from pathlib import Path
 
 from fastapi import APIRouter
 
+from app import demo
 from app.blockchain import contracts as C
 from app.blockchain.client import get_chain_client
 from app.core.config import get_settings
@@ -50,4 +51,6 @@ def meta():
         "contracts": contracts,
         "contracts_configured": bool(contracts),
         "deployment": load_deployment(s.chain_id) if s.chain_mode == "web3" else None,
+        # Demo sign-ins for testers; empty unless DEMO_ACCOUNTS=true on the simulated chain (see app/demo.py)
+        "demo_accounts": demo.public_accounts() if s.demo_accounts else [],
     }

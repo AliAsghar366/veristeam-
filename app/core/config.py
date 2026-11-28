@@ -57,6 +57,10 @@ class Settings(BaseSettings):
     chain_poll_seconds: float = 4.0
     run_event_listener: bool = False  # run the background listener inside the API process
 
+    # --- demo accounts for testers (simulated chain only; see app/demo.py). Never enable in production.
+    demo_accounts: bool = False
+    demo_password: str = "veristream-demo-2026"
+
     # --- business rules
     auto_settle: bool = True  # release immediately once verification authorizes settlement
     verification_inline: bool = True
@@ -74,6 +78,10 @@ class Settings(BaseSettings):
                 raise ValueError("JWT_SECRET must be set to a strong value in production")
             if self.chain_mode == "mock":
                 raise ValueError("CHAIN_MODE=mock is not allowed in production")
+            if self.demo_accounts:
+                raise ValueError("DEMO_ACCOUNTS is not allowed in production")
+        if self.demo_accounts and self.chain_mode != "mock":
+            raise ValueError("DEMO_ACCOUNTS requires CHAIN_MODE=mock: demo wallets are public throw-away keys")
         return self
 
 

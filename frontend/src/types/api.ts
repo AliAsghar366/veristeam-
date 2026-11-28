@@ -65,7 +65,10 @@ export interface Meta {
   explorer_url: string; explorer_tx_url: string; explorer_address_url: string; currency: string;
   native_currency: { symbol: string; decimals: number }; tokens: { symbol: string; address: string; decimals: number }[];
   faucets: { native: string; usdc: string; note: string }; contracts: Record<string, string>; contracts_configured: boolean; deployment: DeploymentRecord | null;
+  /** Demo sign-ins for testers. Empty unless the backend runs with DEMO_ACCOUNTS=true on the simulated chain. */
+  demo_accounts?: DemoAccount[];
 }
+export interface DemoAccount { persona: "payer" | "provider" | "admin"; name: string; email: string; password: string; role: string; summary: string }
 export interface RealtimeEvent { event_id: string; type: string; resource_id: string; timestamp: string; status: string | null; sequence: number; data: Record<string, unknown> }
 
 export interface LedgerEntry { id: string; stream_id: string; event_type: "usage" | "settlement" | "adjustment"; amount: string; quantity: string | null; resource: string | null; idempotency_key: string; meta: Record<string, unknown>; created_at: string }

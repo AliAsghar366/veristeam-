@@ -17,3 +17,6 @@ devchain/node_modules/
 devchain/cache/
 deployments/*.json
 !deployments/.gitkeep
+# demo recording intermediates (the committed film is documentation/demo/veristream-demo.mp4)
+documentation/demo/.raw/
+documentation/demo/*.webm

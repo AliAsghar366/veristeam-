@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Bot } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { usePrefs } from "@/stores/prefs";
+import { AGENT_KINDS, agentKind } from "./kinds";
 import type { NetNode } from "./types";
 
 const NetworkScene = dynamic(() => import("./NetworkScene"), { ssr: false, loading: () => <div className="h-full w-full animate-pulse rounded-3xl bg-white/5" /> });
@@ -24,7 +25,7 @@ function StaticNetwork({ nodes, onSelect }: { nodes: NetNode[]; onSelect: (id: s
             <button onClick={() => onSelect(n.id)} className="glass glass-interactive flex w-full items-center gap-3 px-3 py-2.5 text-left text-sm">
               <span className="icon-chip h-8 w-8"><Bot className="h-4 w-4" aria-hidden /></span>
               <span className="min-w-0 flex-1 truncate">{n.name}</span>
-              <span className="font-mono text-xs text-muted">{n.status}{n.active ? " / streaming" : ""}</span>
+              <span className="font-mono text-xs text-muted">{AGENT_KINDS[agentKind(n.category)].label} / {n.status}{n.active ? " / streaming" : ""}</span>
             </button>
           </li>
         ))}
@@ -33,7 +34,7 @@ function StaticNetwork({ nodes, onSelect }: { nodes: NetNode[]; onSelect: (id: s
   );
 }
 
-export function AgentNetwork({ nodes, onSelect, className, showRobot = true, fallback }: { nodes: NetNode[]; onSelect: (id: string) => void; className?: string; showRobot?: boolean; fallback?: ReactNode }) {
+export function AgentNetwork({ nodes, onSelect, className, showRobot = true, fallback, label }: { nodes: NetNode[]; onSelect: (id: string) => void; className?: string; showRobot?: boolean; fallback?: ReactNode; label?: string }) {
   const [mode, setMode] = useState<"pending" | "3d" | "static">("pending");
   const [visible, setVisible] = useState(true);
   const [reduced, setReduced] = useState(false);
@@ -53,7 +54,7 @@ export function AgentNetwork({ nodes, onSelect, className, showRobot = true, fal
   }, []);
 
   return (
-    <div ref={host} className={cn("relative h-[380px] w-full overflow-hidden rounded-3xl", className)} data-testid="agent-network" data-mode={mode} role={mode === "3d" ? "img" : undefined} aria-label={mode === "3d" ? "3D visualization of your agent network" : undefined} style={{ WebkitMaskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)", maskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)" }}>
+    <div ref={host} className={cn("relative h-[380px] w-full overflow-hidden rounded-3xl", className)} data-testid="agent-network" data-mode={mode} role={mode === "3d" ? "img" : undefined} aria-label={mode === "3d" ? (label ?? "3D visualization of your agent network around the blockchain core") : undefined} style={{ WebkitMaskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)", maskImage: "radial-gradient(ellipse 72% 78% at 50% 52%, #000 55%, transparent 100%)" }}>
       {mode === "3d" && visible && !prefs.reduce3d && <NetworkScene nodes={nodes} onSelect={onSelect} reducedMotion={reduced} showRobot={showRobot} onGiveUp={() => setMode("static")} />}
       {(mode === "static" || (mode === "3d" && prefs.reduce3d)) && (fallback ? <div data-testid="network-fallback" className="grid h-full place-items-center">{fallback}</div> : <StaticNetwork nodes={nodes} onSelect={onSelect} />)}
     </div>
