@@ -6,6 +6,6 @@ Next.js 15 (App Router) + React 19 + TypeScript, Tailwind, wagmi/viem, TanStack 
 * **Data:** `src/services` (typed API client calls), `src/hooks/queries.ts`, `useAction` (mutation + toast + cache refresh). No financial logic in components.
 * **Realtime:** `useRealtime` opens an authenticated WebSocket with backoff reconnect and invalidates the relevant queries; persisted notifications are served by `/notifications`.
 * **Wallet:** `useWallet`, `useVerifyWallet`, `useFundEscrow`. Funding in real-chain mode signs the backend's unsigned `transaction_request` with the user's wallet.
-* **3D:** `components/3d` (crystal + robot hero, status vault and shield). Lazy-loaded, visibility-gated, adaptive quality, static fallbacks, `Reduce 3D visuals` preference, `prefers-reduced-motion` and `prefers-reduced-transparency` respected. Assets: `public/models`, `public/textures`, `public/images` (see `public/ATTRIBUTION.md`).
+* **3D:** `components/3d` (settlement core hero with docked agent modules, status vault and shield). Lazy-loaded, visibility-gated, adaptive quality, static fallbacks, `Reduce 3D visuals` preference, `prefers-reduced-motion` and `prefers-reduced-transparency` respected. Assets: `public/models`, `public/textures`, `public/images` (see `public/ATTRIBUTION.md`).
 * **Network honesty:** `NetBadge` labels simulated / testnet / mainnet everywhere transactions appear.
 * **Tests:** `tests/` (vitest), `e2e/` (Playwright + axe).

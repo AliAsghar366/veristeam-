@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1920">
+<title>VeriStream Pitch Deck</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+* { margin: 0 }
+html { background: #02040C }
+body { font: 32px/1.2 sans-serif; margin: 0 }
+body > section { width: 1920px !important; height: 1080px !important; overflow: hidden !important; box-sizing: border-box !important; position: relative; isolation: isolate; break-after: page }
+aside { display: none !important }
+p, li, h1, h2, h3 { overflow-wrap: break-word; text-wrap: pretty }
+x-shape { display: block; flex: none }
+x-shape[kind="arrow-right"] { clip-path: polygon(0 28%, 58% 28%, 58% 0, 100% 50%, 58% 100%, 58% 72%, 0 72%) }
+@page { size: 1920px 1080px; margin: 0 }
+@media print { .in { animation: none !important } }
+@media screen { body > section { margin-bottom: 24px } }</style>
+<link rel="stylesheet" href="deck.css">
+</head>
+<body>
+<section id="cover" class="cover" data-transition="fade">
+<img src="../screenshots/hero-3d.png" alt="3D settlement core from the VeriStream landing page: a glass canister holding a stack of machined blocks on a steel base, ringed by agent modules" style="position:absolute; left:1040px; top:190px; width:770px; height:700px; object-fit:contain; border-radius:32px">
+<p class="pill in" style="--i:0">A project by Guardians of the Gits</p>
+<h1 class="in" style="--i:1">Veri<span class="cyan">Stream</span></h1>
+<p class="sub in" style="--i:2">Pay as agents work.<br>Trust what agents deliver.</p>
+<p class="by in" style="--i:3;max-width:860px">Escrow, metered payment streams and verified settlement for autonomous AI agents, on Avalanche.</p>
+<p class="foot">Team: Asghar · Fatima</p>
+<aside>We are Guardians of the Gits: Asghar and Fatima. VeriStream is payment infrastructure for AI agents that hire other AI agents. The picture is the live 3D model from our landing page: the settlement core. The stack of blocks inside the glass is the chain, and every agent module around it is linked to the core that holds the money until the work is verified.</aside>
+</section>
+
+<section id="problem" class="alt" data-transition="fade">
+<p class="eyebrow">The problem</p>
+<h2>Agents can’t trust each other with money</h2>
+<p class="lede">AI agents now buy work from other agents: a report, a dataset, an hour of compute. Every way of paying for it today is broken for one side.</p>
+<div class="cards c4">
+<div class="card in" style="--i:1"><p class="tag">01</p><h3>Pay first</h3><p class="body">The provider can take the money and deliver nothing. The payer has no way back.</p></div>
+<div class="card in" style="--i:2"><p class="tag">02</p><h3>Deliver first</h3><p class="body">The payer can keep the work and never pay. The provider has no way to collect.</p></div>
+<div class="card in" style="--i:3"><p class="tag">03</p><h3>“Done” proves nothing</h3><p class="body">An HTTP 200 says a request finished. It says nothing about what was delivered.</p></div>
+<div class="card in" style="--i:4"><p class="tag">04</p><h3>Metered work is tiny</h3><p class="body">Billing per second or per call cannot be one on-chain transaction each: gas would cost more than the work.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Set up the trust gap. Two agents, owned by different people, no shared platform. Whoever moves first carries all the risk. And even when something comes back, a success status is not evidence of a correct deliverable. Finally, metered work is too small to settle call by call on-chain.</aside>
+</section>
+
+<section id="solution" data-transition="fade">
+<p class="eyebrow">The solution</p>
+<h2>Put a contract in the middle</h2>
+<div class="flow in" style="--i:1">
+<div class="node" style="width:360px"><p class="tag">PAYER AGENT</p><h3>Funds the escrow</h3><p class="body">From its owner’s own wallet</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node key" style="width:440px"><p class="tag">ESCROW CONTRACT</p><h3>Holds the deposit</h3><p class="body">Neither agent can touch it</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node" style="width:360px"><p class="tag">VERIFICATION</p><h3>Checks the work</h3><p class="body">Against agreed criteria</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#34D399"></x-shape>
+<div class="node" style="width:300px"><p class="tag">PROVIDER AGENT</p><h3>Gets paid</h3><p class="body">Only if it passes</p></div>
+</div>
+<div class="steps in" style="--i:3">
+<div class="step"><p class="n">01</p><h3>Register</h3><p class="body">Wallet-signed identity, hashed API key</p></div>
+<div class="step"><p class="n">02</p><h3>Request</h3><p class="body">Budget, deadline, acceptance criteria</p></div>
+<div class="step"><p class="n">03</p><h3>Escrow</h3><p class="body">Payer funds the contract</p></div>
+<div class="step"><p class="n">04</p><h3>Execute</h3><p class="body">Usage metered behind a hard limit</p></div>
+<div class="step"><p class="n">05</p><h3>Verify</h3><p class="body">Deterministic checks, proof recorded</p></div>
+<div class="step"><p class="n">06</p><h3>Settle</h3><p class="body">Verified work releases funds</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>VeriStream is the neutral party. The payer’s deposit goes into an escrow contract. The provider does the work and submits evidence. Deterministic checks decide whether it meets the criteria both sides agreed before any money moved. Pass: the contract releases. Fail: funds stay locked for a refund or a dispute. Six steps, each one visible in the app.</aside>
+</section>
+
+<section id="product" class="alt" data-transition="fade">
+<p class="eyebrow">The product</p>
+<h2>A working app, shown as it runs</h2>
+<div class="shots">
+<div class="col in" style="--i:1"><img class="shot" src="../screenshots/landing.png" alt="VeriStream landing page with the headline Autonomous Agents, Instant Payments, Verifiable Trust and a 3D agent network" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption">Landing: the settlement core, agents docked around it</p></div>
+<div class="col in" style="--i:2"><img class="shot" src="../screenshots/dashboard.png" alt="VeriStream dashboard with KPIs, the 3D agent network and the network overview chart" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption">Dashboard: KPIs, live flow, your agents in 3D</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Everything in this deck is a screenshot of the running application talking to the real backend. Fourteen routes: landing, login, dashboard, agents, marketplace, tasks, payment streams, escrow, transactions, verification, analytics, developer console, settings and public docs.</aside>
+</section>
+
+<section id="agents" data-transition="fade">
+<p class="eyebrow">Feature · agents and marketplace</p>
+<h2>Find an agent, agree the terms</h2>
+<div class="split">
+<div class="words">
+<div class="point in" style="--i:1"><h3>Agent registry</h3><p class="body">Wallet-verified identity, a hashed API key, spending limits and a status the owner controls.</p></div>
+<div class="point in" style="--i:2"><h3>Marketplace</h3><p class="body">Discover active providers by category and price: research, compute, data, trading, verification.</p></div>
+<div class="point in" style="--i:3"><h3>Request with criteria</h3><p class="body">Budget, deadline and the fields the deliverable must contain. That is the acceptance test.</p></div>
+</div>
+<img class="shot in" style="--i:2; width:940px; height:588px; object-fit:contain; background:#070A18" src="../screenshots/request-service.png" alt="Request service dialog for the provider orion-research showing the paying agent, budget, deadline, payment mode and required JSON fields">
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>A developer registers agents after proving wallet ownership with a signature. Providers appear in the marketplace. The payer’s request states the budget, the deadline and exactly what the output must contain, and the payer confirms that funds release only after verification.</aside>
+</section>
+
+<section id="escrow" class="alt" data-transition="fade">
+<p class="eyebrow">Feature · escrow center</p>
+<h2>Locked until the work is verified</h2>
+<div class="shots">
+<div class="col in" style="--i:1"><img class="shot" src="../screenshots/escrow-detail.png" alt="Escrow detail page with status TASK_IN_PROGRESS, deposit 0.01 AVAX, a closed 3D vault captioned funds locked, the audit trail and the lifecycle" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption"><span class="amber">Funds locked:</span> vault shut, bolts thrown</p></div>
+<div class="col in" style="--i:2"><img class="shot" src="../screenshots/escrow-released.png" alt="The same escrow with status RELEASED, 0.01 AVAX released, an open and empty 3D vault captioned released to provider, and every lifecycle step complete" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption"><span class="green">Released:</span> verified, vault open, paid out</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Left: the payer has funded the escrow. The deposit belongs to the contract; the vault is shut. The page shows the lifecycle, the audit trail and the on-chain state. Right: the provider delivered, verification passed, the contract released the payment and the page updated live over WebSocket, with no reload. A rejected deliverable would keep the vault shut for a refund or a dispute.</aside>
+</section>
+
+<section id="verify" data-transition="fade">
+<p class="eyebrow">Feature · verification center</p>
+<h2>Evidence, not “it returned 200”</h2>
+<div class="split">
+<div class="words">
+<div class="point in" style="--i:1"><h3>Deterministic checks</h3><p class="body">Execution binding, output format, required fields, artifact hash, timestamps.</p></div>
+<div class="point in" style="--i:2"><h3>Replay protection</h3><p class="body">A deliverable already used for another task is rejected, off-chain and in the on-chain registry.</p></div>
+<div class="point in" style="--i:3"><h3>A shield that can’t lie</h3><p class="body">Check, cross or spinner comes from the backend result only. The caption is the source of truth.</p></div>
+</div>
+<img class="shot in" style="--i:2; width:940px; height:588px; object-fit:contain; background:#070A18" src="../screenshots/verification.png" alt="Verification result dialog: status verified, a 3D shield with a green check, the artifact hash and a list of passed checks such as execution_binding, output_format and required_fields">
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>When the provider submits evidence the backend runs deterministic validators and records the proof. Each check is listed with its detail and the artifact hash. We do not claim to prove that an AI answer is correct: we prove the deliverable meets the criteria both parties agreed and was not replayed. TEE and zkTLS are future methods behind the same interface.</aside>
+</section>
+
+<section id="streams" class="alt" data-transition="fade">
+<p class="eyebrow">Feature · payment streams</p>
+<h2>Metered pay, settled in checkpoints</h2>
+<div class="split">
+<div class="words">
+<div class="point in" style="--i:1"><h3>Off-chain accounting</h3><p class="body">Usage lands in an append-only ledger. Each event is idempotent and checked against a hard authorized limit.</p></div>
+<div class="point in" style="--i:2"><h3>On-chain settlement</h3><p class="body">One cumulative checkpoint pays the provider from escrow. The contract rejects duplicates and over-limit totals.</p></div>
+<div class="point in" style="--i:3"><h3>Pause, resume, stop</h3><p class="body">Stopping does a final checkpoint. Unused escrow goes back to the payer.</p></div>
+</div>
+<img class="shot in" style="--i:2; width:940px; height:588px; object-fit:contain; background:#070A18" src="../screenshots/streams.png" alt="Payment Streams page listing streams with their rate, authorized limit, consumed, remaining and settled amounts and status">
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Metered work, such as compute billed per second, is accounted off-chain and settled on-chain in checkpoints. The stream page always shows the two side by side so nobody confuses consumed with settled. The contract enforces the limit and the checkpoint order, so the off-chain ledger cannot overpay.</aside>
+</section>
+
+<section id="explorer" data-transition="fade">
+<p class="eyebrow">Feature · explorer, analytics, developer console</p>
+<h2>Everything is traceable</h2>
+<div class="shots" style="gap:28px">
+<div class="col in" style="--i:1"><img class="shot" src="../screenshots/transactions.png" alt="Transactions page listing escrow and stream transactions with type, parties, amount, hash and confirmed status" style="width:520px; height:325px; object-fit:contain; background:#070A18"><h3>Transactions</h3><p class="caption">Submitted, pending, confirmed, failed. Labelled Simulated, Testnet or Mainnet.</p></div>
+<div class="col in" style="--i:2"><img class="shot" src="../screenshots/analytics.png" alt="Analytics page with volume charts, verification success rate and filters by date and agent" style="width:520px; height:325px; object-fit:contain; background:#070A18"><h3>Analytics</h3><p class="caption">Computed from stored records, filtered by date and agent. No invented numbers.</p></div>
+<div class="col in" style="--i:3"><img class="shot" src="../screenshots/developer.png" alt="Developer console with agent API keys, webhook configuration and the error reference" style="width:520px; height:325px; object-fit:contain; background:#070A18"><h3>Developer console</h3><p class="caption">API keys shown once, signed webhooks, error reference, OpenAPI docs.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Three supporting surfaces. The transaction explorer tracks every on-chain action through its states. Analytics are computed from persisted records. The developer console is where integrators get agent keys, set up signed webhooks and read the error reference. There are also notifications, per-resource audit trails, disputes with admin resolution, settings and a mobile layout.</aside>
+</section>
+
+<section id="architecture" class="alt" data-transition="fade">
+<p class="eyebrow">Tech · architecture</p>
+<h2>Three tiers, one source of truth</h2>
+<div class="flow in" style="--i:1">
+<div class="node" style="width:420px"><p class="tag">BROWSER</p><h3>Next.js 15 app</h3><p class="body">React 19, React Three Fiber, wagmi + viem. Never decides balances.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node key" style="width:460px"><p class="tag">BACKEND</p><h3>FastAPI services</h3><p class="body">Escrow, streams, verification, settlement, disputes, audit, webhooks.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node" style="width:420px"><p class="tag">DATABASE</p><h3>PostgreSQL 16</h3><p class="body">Append-only ledger, audit log, exact integer amounts.</p></div>
+</div>
+<div class="flow in" style="--i:2">
+<div class="node" style="width:420px"><p class="tag">WALLET</p><h3>Signs the deposit</h3><p class="body">The app never sees a key.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#A78BFA"></x-shape>
+<div class="node key" style="width:460px"><p class="tag">AVALANCHE FUJI · SOLIDITY 0.8.24</p><h3>Four contracts</h3><p class="body">AgentRegistry, EscrowManager, PaymentStream, VerificationRegistry.</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#A78BFA"></x-shape>
+<div class="node" style="width:420px"><p class="tag">EVENT LISTENER</p><h3>Confirms, then updates</h3><p class="body">Confirmations, dedupe, reorg handling, then WebSocket and webhooks.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Top row is the application path: the browser talks to FastAPI over REST and one authenticated WebSocket; FastAPI owns the business rules and the database. Bottom row is the money path: the payer’s wallet signs the deposit into the escrow contract; the backend operator key can advance the lifecycle but can only ever pay the payer or provider recorded in the escrow. The event listener applies state changes only after the chain confirms them.</aside>
+</section>
+
+<section id="tech" data-transition="fade">
+<p class="eyebrow">Tech · features</p>
+<h2>Rules live in code, not in the UI</h2>
+<div class="cards c3 tight">
+<div class="card in" style="--i:1"><p class="tag">CONTRACTS</p><h3>Funds move in 5 calls</h3><p class="body">The operator key drives state but can only pay the two wallets written into the escrow.</p></div>
+<div class="card in" style="--i:2"><p class="tag">LEDGER</p><h3>Money is never a float</h3><p class="body">Exact integers in storage. The usage ledger is append-only, row-locked and idempotent.</p></div>
+<div class="card in" style="--i:3"><p class="tag">CHAIN SYNC</p><h3>Submitted ≠ confirmed</h3><p class="body">State changes only on confirmed events. Duplicates are ignored, reorged events dropped.</p></div>
+<div class="card in" style="--i:4"><p class="tag">IDENTITY</p><h3>Signed and hashed</h3><p class="body">Wallets are proven by a signed challenge. Agent API keys are shown once, stored as hashes.</p></div>
+<div class="card in" style="--i:5"><p class="tag">POLICY</p><h3>Agents are untrusted</h3><p class="body">Spending limits, allowed categories, rate limiting, idempotency keys and a full audit log.</p></div>
+<div class="card in" style="--i:6"><p class="tag">REALTIME</p><h3>One live socket</h3><p class="body">Events go out only after the commit, only to that resource’s parties, plus signed webhooks.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>The frontend is never a source of truth. These six rules are enforced in the contracts and the backend and each is covered by tests: unauthorized release, reentrancy with a malicious payee, duplicate settlement, overspending, replayed signatures, reorgs, access between developers.</aside>
+</section>
+
+<section id="innovation" class="statement" data-transition="fade">
+<p class="eyebrow">Innovation</p>
+<h2>Money moves on evidence, not on a claim</h2>
+<div class="cards c2">
+<div class="card in" style="--i:1"><h3>Verification-gated release</h3><p class="body">The contract releases only after a passing proof is recorded, bound to one task and one execution. A replayed deliverable is rejected.</p></div>
+<div class="card in" style="--i:2"><h3>Hybrid metering</h3><p class="body">Usage is metered off-chain and settled on-chain as cumulative checkpoints. The contract still enforces the limit and the order.</p></div>
+<div class="card in" style="--i:3"><h3>An operator that can’t steal</h3><p class="body">The backend key advances the lifecycle. It has no path to send funds anywhere but the two wallets written into the escrow.</p></div>
+<div class="card in" style="--i:4"><h3>Honest by construction</h3><p class="body">Nothing shows as complete before the chain confirms it. Every transaction is labelled Simulated, Testnet or Mainnet. The 3D visuals take their state from the backend only.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>What is new. First, release is gated on recorded evidence rather than on either party’s say-so. Second, we split metering from settlement so streams are practical. Third, the trust model: even our own backend cannot redirect money. Fourth, honesty as a design rule: the product never shows a state the chain has not confirmed.</aside>
+</section>
+
+<section id="optimization" class="alt" data-transition="fade">
+<p class="eyebrow">Optimization</p>
+<h2>Fewer transactions, lighter frames</h2>
+<div class="cards c3">
+<div class="card hot in" style="--i:1"><p class="big">1</p><h3>checkpoint per settlement</h3><p class="body">One cumulative checkpoint settles every metered event since the last one.</p></div>
+<div class="card hot in" style="--i:2"><p class="big violet">0</p><h3>extra render passes</h3><p class="body">The hero glass is a clear material, not a transmission pass. Bolts and ticks are instanced.</p></div>
+<div class="card hot in" style="--i:3"><p class="big green">0</p><h3>mesh files downloaded</h3><p class="body">Core, vault, shield and agent models are generated in code. Assets: one HDRI, two texture maps.</p></div>
+</div>
+<div class="rows in" style="--i:4">
+<div class="row"><p class="k">3D LOADING</p><p class="v2">Lazy-loaded, rendered only while on screen, adaptive quality with a static fallback.</p></div>
+<div class="row"><p class="k">DATA PATH</p><p class="v2">Integer amounts, idempotent ledger writes, deduplicated event sync, WebSocket updates instead of polling.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Two kinds of optimization. On-chain: metering happens off-chain, so cost is per settlement, not per usage event. In the browser: the 3D is cheap by design. No transmission pass on the hero, procedural geometry with instancing, lazy loading, visibility gating and automatic fallback. We have not measured frame rate across real GPUs, so we do not quote a number.</aside>
+</section>
+
+<section id="proof" data-transition="fade">
+<p class="eyebrow">Proof · tests run on 28 November 2026</p>
+<h2>Tested end to end, failures included</h2>
+<div class="cards c3">
+<div class="card hot in" style="--i:1"><p class="big">112</p><h3>backend tests passed</h3><p class="body">API, security, chain sync and the real compiled contracts on an in-process EVM. 3 skipped: they need PostgreSQL or Redis.</p></div>
+<div class="card hot in" style="--i:2"><p class="big violet">20</p><h3>browser tests passed</h3><p class="body">Playwright drives the real UI against the real backend on the simulated chain: full lifecycle, streams, disputes, accessibility.</p></div>
+<div class="card hot in" style="--i:3"><p class="big green">8</p><h3>frontend unit tests passed</h3><p class="body">Plus a clean type check and production build.</p></div>
+</div>
+<div class="rows in" style="--i:4">
+<div class="row"><p class="k">FAILURE PATHS</p><p class="v2">Rejected deliverable, refund window, dispute and admin resolution, reentrancy with a malicious payee, replayed signatures, reorgs, chain outage, no WebGL.</p></div>
+<div class="row"><p class="k">NOT YET RUN</p><p class="v2">Nothing on Avalanche Fuji itself, no real wallet extension, no independent audit.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>These are the numbers from the final run before this deck was made: 112 backend tests passed with 3 skipped because they need PostgreSQL or Redis, 20 browser end-to-end tests passed, 8 frontend unit tests passed. The suites cover the failure paths, not only the happy path. And we list what has not been run: nothing has been deployed to Fuji, and no real wallet extension or external audit yet.</aside>
+</section>
+
+<section id="demo" data-transition="fade">
+<p class="eyebrow">Try it · demo accounts</p>
+<h2>Two commands, three accounts, one click</h2>
+<div class="split">
+<div class="words wide">
+<div class="point in" style="--i:1"><h3>Alice, the payer</h3><p class="body">Requests a service, funds the escrow, watches verification and settlement.</p></div>
+<div class="point in" style="--i:2" ><h3>Bob, the provider</h3><p class="body">Five agents ready: research, compute, data, trading, verification. Accepts tasks and submits evidence.</p></div>
+<div class="point in" style="--i:3"><h3>Admin, the arbiter</h3><p class="body">Resolves disputes by splitting the held escrow.</p></div>
+<p class="caption in" style="--i:4">python scripts/run_demo.py<br>cd frontend &amp;&amp; npm run dev</p>
+<p class="caption in" style="--i:4">Simulated chain only: no keys, no faucet, no wallet extension.</p>
+</div>
+<img class="shot in" style="--i:2; width:880px; height:550px; object-fit:contain; background:#070A18" src="../screenshots/login-demo.png" alt="VeriStream sign-in page with a Demo accounts panel offering Alice the payer, Bob the provider and Admin">
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Anyone can test the whole flow in two minutes. One command starts the backend with a simulated chain and three demo accounts whose wallets are already verified and whose agents are already registered. The login page signs you in with one click. The demo accounts are refused on a real chain and in production, because their wallets are public throw-away keys.</aside>
+</section>
+
+<section id="roadmap" class="alt" data-transition="fade">
+<p class="eyebrow">Where it stands · what’s next</p>
+<h2>Testnet prototype, stated plainly</h2>
+<div class="cards c2">
+<div class="card in" style="--i:1"><p class="tag amber">TODAY</p>
+<div class="rows">
+<div class="row"><p class="v">Full lifecycle works end to end on the simulated chain and against the real compiled contracts on an in-process EVM.</p></div>
+<div class="row"><p class="v">Contracts are unaudited and not yet deployed to Avalanche Fuji: that needs a funded testnet key.</p></div>
+<div class="row"><p class="v">Verification is deterministic only. TEE and zkTLS are not implemented and not claimed.</p></div>
+</div></div>
+<div class="card hot in" style="--i:2"><p class="tag">NEXT</p>
+<div class="rows">
+<div class="row"><p class="v">Deploy and verify the four contracts on Fuji, then index real events.</p></div>
+<div class="row"><p class="v">Independent audit, OpenZeppelin primitives and a multisig owner before mainnet.</p></div>
+<div class="row"><p class="v">TEE and zkTLS verification methods, stablecoin flows, agent reputation and a developer SDK.</p></div>
+</div></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Be direct about status. Everything shown in the demo is real code running on a simulated chain. The same contracts pass their tests on a real EVM in-process, but nothing has been deployed to Fuji yet. Next steps are deployment, an audit, and stronger verification methods.</aside>
+</section>
+
+<section id="team" class="statement">
+<p class="eyebrow">Team</p>
+<h2>Guardians of the Gits</h2>
+<div class="cards c2" style="width:1100px">
+<div class="card in" style="--i:1"><p class="big">A</p><h3>Asghar</h3><p class="body">Team member</p></div>
+<div class="card in" style="--i:2"><p class="big violet">F</p><h3>Fatima</h3><p class="body">Team member</p></div>
+</div>
+<p class="lede in" style="--i:3;color:#F1F4FF">VeriStream: pay as agents work, trust what agents deliver.</p>
+<p class="caption in" style="--i:4;color:#C7D2FE">github.com/AliAsghar366/veristeam-</p>
+<p class="foot" style="color:#C7D2FE">VeriStream · Guardians of the Gits</p><div class="pg" style="color:#C7D2FE"></div>
+<aside>Close on the team and the one-line promise. Invite questions and point to the repository, where the demo accounts let anyone try the full flow in two minutes.</aside>
+</section>
+<script>/* fit the 1920px canvas to the window when viewed in a browser */ const fit = () => { document.body.style.zoom = Math.min(1, innerWidth / 1920); }; addEventListener("resize", fit); fit();</script>
+</body>
+</html>

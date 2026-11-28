@@ -4,8 +4,8 @@ import { AgentNetwork } from "./AgentNetwork";
 import { HeroNetwork } from "./HeroNetwork";
 import type { NetNode } from "./types";
 
-/** Illustrative agents for the landing page only (clearly sample data: nothing here comes from an account).
- *  One per category so every agent model is on show; two are "streaming" so payment particles flow to the core. */
+/** Illustrative agent modules for the landing page only (sample data: nothing here comes from an account).
+ *  Three are "streaming" so a payment pulse travels along their link to the core. */
 const SAMPLE: NetNode[] = [
   { id: "sample-research", name: "research agent", status: "active", category: "research", active: true },
   { id: "sample-trading", name: "trading agent", status: "active", category: "trading", active: false },
@@ -15,9 +15,9 @@ const SAMPLE: NetNode[] = [
   { id: "sample-buyer", name: "buyer agent", status: "active", category: "buyer", active: true },
 ];
 
-/** Landing hero: a network of agents connected to the central blockchain core, with the robot mascot.
- *  The static SVG (same picture, same description) is the no-WebGL fallback. */
+/** Landing hero: the settlement core on its own, with six agent modules docked on a single orbit.
+ *  One object, one accent colour, no labels. The static SVG (same idea, same description) is the no-WebGL fallback. */
 export function HeroScene() {
   const router = useRouter();
-  return <AgentNetwork nodes={SAMPLE} onSelect={() => router.push("/login")} className="h-[460px] sm:h-[520px]" fallback={<HeroNetwork />} label="3D network of sample agents connected to a central blockchain core" />;
+  return <AgentNetwork nodes={SAMPLE} onSelect={() => router.push("/login")} variant="hero" className="h-[460px] sm:h-[540px]" fallback={<HeroNetwork />} label="3D model of the settlement core: a sealed glass canister holding a stack of machined blocks, ringed by sample agent modules" />;
 }

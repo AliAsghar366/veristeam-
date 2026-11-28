@@ -1,0 +1,10 @@
+<section id="escrow" class="alt" data-transition="fade">
+<p class="eyebrow">Feature · escrow center</p>
+<h2>Locked until the work is verified</h2>
+<div class="shots">
+<div class="col in" style="--i:1"><img class="shot" src="../screenshots/escrow-detail.png" alt="Escrow detail page with status TASK_IN_PROGRESS, deposit 0.01 AVAX, a closed 3D vault captioned funds locked, the audit trail and the lifecycle" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption"><span class="amber">Funds locked:</span> vault shut, bolts thrown</p></div>
+<div class="col in" style="--i:2"><img class="shot" src="../screenshots/escrow-released.png" alt="The same escrow with status RELEASED, 0.01 AVAX released, an open and empty 3D vault captioned released to provider, and every lifecycle step complete" style="width:800px; height:500px; object-fit:contain; background:#070A18"><p class="caption"><span class="green">Released:</span> verified, vault open, paid out</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Left: the payer has funded the escrow. The deposit belongs to the contract; the vault is shut. The page shows the lifecycle, the audit trail and the on-chain state. Right: the provider delivered, verification passed, the contract released the payment and the page updated live over WebSocket, with no reload. A rejected deliverable would keep the vault shut for a refund or a dispute.</aside>
+</section>

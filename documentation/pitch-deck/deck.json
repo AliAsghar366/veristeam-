@@ -1,0 +1,27 @@
+{
+  "title": "VeriStream Pitch Deck",
+  "order": [
+    "cover",
+    "problem",
+    "solution",
+    "product",
+    "agents",
+    "escrow",
+    "verify",
+    "streams",
+    "explorer",
+    "architecture",
+    "tech",
+    "innovation",
+    "optimization",
+    "proof",
+    "demo",
+    "roadmap",
+    "team"
+  ],
+  "fonts": [
+    "https://fonts.googleapis.com/css2?family=Sora:wght@400..800&display=swap",
+    "https://fonts.googleapis.com/css2?family=Inter:wght@400;600&display=swap",
+    "https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&display=swap"
+  ]
+}

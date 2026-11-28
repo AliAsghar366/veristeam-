@@ -6,7 +6,7 @@
 * Token support: native AVAX and one configured ERC-20 (Fuji test USDC). Networks: Avalanche Fuji only (UI labels others "planned").
 * Agent reputation scoring is not implemented (Agent Hub shows a performance ratio computed from the agent's own task outcomes).
 * Dashboard wallet balance is read via the wallet RPC on real chains and is "n/a" on the simulated chain.
-* 3D: models are procedural (vault, shield, blockchain core, one model per agent category) plus two CC0 assets (robot, HDRI); no Blender-authored models, no Draco/Meshopt compression; 60 FPS not measured on real GPUs (CI renders in software and the scene degrades automatically).
+* 3D: models are procedural (settlement core, vault, shield, agent modules and one model per agent category); the only assets are a CC0 warehouse HDRI and two CC0 brushed-steel maps; no Blender-authored models, no Draco/Meshopt compression; 60 FPS not measured on real GPUs (CI renders in software and the scene degrades automatically).
 * Demo accounts exist only on the simulated chain; its state is in memory, so the demo database is recreated on every start.
 * Real-time hub and webhook dispatcher are per-process (single API instance, or sticky routing); rate limiting can be shared through Redis.
 * Redis/Celery are optional/unused for jobs (plain worker loop).

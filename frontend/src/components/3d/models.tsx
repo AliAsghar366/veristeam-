@@ -1,7 +1,7 @@
 "use client";
 /**
  * Procedural 3D models. Every model is built to look like the thing its label says it is:
- *   BlockchainCore  - a hexagonal core wrapped by a ring of linked blocks (the chain escrow settles on)
+ *   (the settlement core, the hero object, lives in industrial.tsx)
  *   AgentModel      - one recognisable object per agent category (see AGENT_KINDS)
  *   VaultModel      - an escrow vault: framed body, round door, spoked wheel, sliding bolts, the deposit inside
  *   ShieldModel     - a verification shield carrying the backend result (check / cross / spinner / dash)
@@ -14,59 +14,10 @@ import * as THREE from "three";
 
 /* ------------------------------------------------------------------ materials */
 
-/** quality 2 = real glass transmission (one extra render pass); 1 = cheap physical material. */
-export function Glass({ q, color, attenuation, bg, thickness = 0.5, resolution = 256, samples = 3 }: { q: number; color: string; attenuation: string; bg: string; thickness?: number; resolution?: number; samples?: number }) {
-  if (q >= 2) return <MeshTransmissionMaterial samples={samples} resolution={resolution} thickness={thickness} chromaticAberration={0.2} roughness={0.06} color={color} attenuationColor={attenuation} attenuationDistance={1.2} background={new THREE.Color(bg)} />;
-  return <meshPhysicalMaterial color={attenuation} roughness={0.12} metalness={0.1} clearcoat={1} transparent opacity={0.78} emissive={attenuation} emissiveIntensity={0.25} />;
-}
-const Metal = ({ color = "#1B2350", rough = 0.32 }: { color?: string; rough?: number }) => <meshStandardMaterial color={color} metalness={0.88} roughness={rough} envMapIntensity={1.1} />;
+const Metal = ({ color = "#1D222C", rough = 0.36 }: { color?: string; rough?: number }) => <meshStandardMaterial color={color} metalness={0.88} roughness={rough} envMapIntensity={1.1} />;
 const Glow = ({ color, intensity = 1.3 }: { color: string; intensity?: number }) => <meshStandardMaterial color={color} emissive={color} emissiveIntensity={intensity} toneMapped={false} />;
-const Tint = ({ color, glow = 0.35 }: { color: string; glow?: number }) => <meshPhysicalMaterial color={color} roughness={0.18} metalness={0.25} clearcoat={1} clearcoatRoughness={0.15} emissive={color} emissiveIntensity={glow} />;
-
-/* ------------------------------------------------------------------ blockchain core */
-
-const CHAIN_BLOCKS = 8;
-
-/** Central "blockchain core": a glass hexagonal core holding the settled value, wrapped by a ring of linked blocks.
- *  The brightest block is the newest one; the ring turns against the core so the chain reads as moving forward. */
-export function BlockchainCore({ q, animate = true }: { q: number; animate?: boolean }) {
-  const core = useRef<THREE.Group>(null);
-  const chain = useRef<THREE.Group>(null);
-  const hex = useMemo(() => new THREE.CylinderGeometry(0.72, 0.72, 0.9, 6), []);
-  const hexEdges = useMemo(() => new THREE.EdgesGeometry(hex), [hex]);
-  const block = useMemo(() => new THREE.BoxGeometry(0.24, 0.24, 0.24), []);
-  const blockEdges = useMemo(() => new THREE.EdgesGeometry(block), [block]);
-  useFrame((_, d) => {
-    if (!animate) return;
-    if (core.current) core.current.rotation.y += d * 0.3;
-    if (chain.current) chain.current.rotation.z -= d * 0.22;
-  });
-  return (
-    <group>
-      <group ref={core}>
-        <mesh geometry={hex}><Glass q={q} color="#DDE3FF" attenuation="#818CF8" bg="#4F46E5" thickness={0.7} /></mesh>
-        <lineSegments geometry={hexEdges}><lineBasicMaterial color="#A5F3FC" transparent opacity={0.9} /></lineSegments>
-        <mesh><octahedronGeometry args={[0.3]} /><Glow color="#22D3EE" intensity={1.7} /></mesh>
-        {[0.53, -0.53].map((y) => <mesh key={y} position={[0, y, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.58, 0.022, 8, 6]} /><Glow color="#A78BFA" intensity={1} /></mesh>)}
-      </group>
-      <group rotation={[Math.PI / 2 - 0.42, 0, 0.2]}>
-        <group ref={chain}>
-          <mesh><torusGeometry args={[1.28, 0.02, 8, 96]} /><Glow color="#67E8F9" intensity={0.9} /></mesh>
-          {Array.from({ length: CHAIN_BLOCKS }).map((_, i) => {
-            const a = (i / CHAIN_BLOCKS) * Math.PI * 2;
-            const newest = i === 0;
-            return (
-              <group key={i} position={[Math.cos(a) * 1.28, Math.sin(a) * 1.28, 0]} rotation={[0.5, 0.4, a]}>
-                <mesh geometry={block}>{newest ? <Glow color="#22D3EE" intensity={1.1} /> : <Tint color="#4F46E5" glow={0.45} />}</mesh>
-                <lineSegments geometry={blockEdges}><lineBasicMaterial color={newest ? "#ECFEFF" : "#A5B4FC"} /></lineSegments>
-              </group>
-            );
-          })}
-        </group>
-      </group>
-    </group>
-  );
-}
+/** Painted / anodized metal in the given colour. Mostly reflective, with only a trace of self-illumination so it holds its colour in shadow. */
+const Tint = ({ color, glow = 0.1 }: { color: string; glow?: number }) => <meshPhysicalMaterial color={color} roughness={0.3} metalness={0.85} clearcoat={0.6} clearcoatRoughness={0.25} emissive={color} emissiveIntensity={glow} />;
 
 /* ------------------------------------------------------------------ agent identities */
 
@@ -83,13 +34,13 @@ function Magnifier({ color }: { color: string }) {
   );
 }
 function Candles({ color }: { color: string }) {
-  const bars: [number, number, number, string][] = [[-0.22, -0.05, 0.22, "#34D399"], [0, 0.06, 0.36, "#F87171"], [0.22, 0.14, 0.26, "#34D399"]];
+  const bars: [number, number, number, boolean][] = [[-0.22, -0.05, 0.22, true], [0, 0.06, 0.36, false], [0.22, 0.14, 0.26, true]];
   return (
     <group>
-      {bars.map(([x, y, h, c]) => (
+      {bars.map(([x, y, h, up]) => (
         <group key={x} position={[x, y, 0]}>
-          <mesh><boxGeometry args={[0.13, h, 0.13]} /><Glow color={c} intensity={0.8} /></mesh>
-          <mesh><cylinderGeometry args={[0.012, 0.012, h + 0.2, 8]} /><Glow color={c} intensity={0.8} /></mesh>
+          <mesh><boxGeometry args={[0.13, h, 0.13]} />{up ? <Tint color={color} /> : <Metal color="#3A4352" />}</mesh>
+          <mesh><cylinderGeometry args={[0.012, 0.012, h + 0.2, 8]} /><Metal color="#8A94A6" /></mesh>
         </group>
       ))}
       <mesh position={[0, -0.34, 0]}><boxGeometry args={[0.7, 0.04, 0.2]} /><Tint color={color} /></mesh>
@@ -125,8 +76,8 @@ function Coins({ color }: { color: string }) {
     <group rotation={[0.25, 0, 0]}>
       {[[-0.12, -0.16, 0], [0.14, -0.02, -0.05], [-0.02, 0.14, 0.03]].map(([x, y, z], i) => (
         <group key={i} position={[x, y, z]} rotation={[Math.PI / 2 - 0.5, 0, 0.2 * i]}>
-          <mesh><cylinderGeometry args={[0.2, 0.2, 0.05, 36]} /><meshStandardMaterial color="#FBBF24" metalness={0.9} roughness={0.25} emissive="#B45309" emissiveIntensity={0.35} /></mesh>
-          <mesh position={[0, 0.028, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.13, 0.012, 8, 28]} /><Glow color={color} intensity={0.9} /></mesh>
+          <mesh><cylinderGeometry args={[0.2, 0.2, 0.05, 36]} /><Tint color={color} /></mesh>
+          <mesh position={[0, 0.028, 0]} rotation={[Math.PI / 2, 0, 0]}><torusGeometry args={[0.13, 0.012, 8, 28]} /><Metal color="#3A4352" /></mesh>
         </group>
       ))}
     </group>
@@ -194,11 +145,11 @@ export function VaultModel({ color, locked, held, animate = true }: { color: str
       {/* body: metal back, top, bottom and corner posts; tinted glass sides so the deposit stays visible while locked */}
       <mesh position={[0, 0, -DEPTH]}><boxGeometry args={[HALF * 2, HALF * 2, 0.08]} /><Metal /></mesh>
       {[HALF - 0.04, -HALF + 0.04].map((y) => <mesh key={y} position={[0, y, -DEPTH / 2]}><boxGeometry args={[HALF * 2, 0.08, DEPTH]} /><Metal /></mesh>)}
-      {[-1, 1].flatMap((x) => [-1, 1].map((y) => <mesh key={`${x}${y}`} position={[x * (HALF - 0.05), y * (HALF - 0.05), -DEPTH / 2]}><boxGeometry args={[0.1, 0.1, DEPTH]} /><Metal color="#2A3470" /></mesh>))}
-      {[-1, 1].map((x) => <mesh key={x} position={[x * (HALF - 0.03), 0, -DEPTH / 2]}><boxGeometry args={[0.03, HALF * 2 - 0.2, DEPTH - 0.1]} /><meshPhysicalMaterial color="#C7D2FE" transparent opacity={0.13} roughness={0.05} clearcoat={1} depthWrite={false} emissive={color} emissiveIntensity={0.1} /></mesh>)}
-      {[[-0.7, -0.7], [0.7, -0.7], [-0.7, -DEPTH + 0.15], [0.7, -DEPTH + 0.15]].map(([x, z], i) => <mesh key={i} position={[x, -HALF - 0.07, z + 0.55]}><cylinderGeometry args={[0.09, 0.11, 0.14, 16]} /><Metal color="#0B1026" /></mesh>)}
+      {[-1, 1].flatMap((x) => [-1, 1].map((y) => <mesh key={`${x}${y}`} position={[x * (HALF - 0.05), y * (HALF - 0.05), -DEPTH / 2]}><boxGeometry args={[0.1, 0.1, DEPTH]} /><Metal color="#343B48" /></mesh>))}
+      {[-1, 1].map((x) => <mesh key={x} position={[x * (HALF - 0.03), 0, -DEPTH / 2]}><boxGeometry args={[0.03, HALF * 2 - 0.2, DEPTH - 0.1]} /><meshPhysicalMaterial color="#CFE0F5" transparent opacity={0.13} roughness={0.05} clearcoat={1} depthWrite={false} emissive={color} emissiveIntensity={0.1} /></mesh>)}
+      {[[-0.7, -0.7], [0.7, -0.7], [-0.7, -DEPTH + 0.15], [0.7, -DEPTH + 0.15]].map(([x, z], i) => <mesh key={i} position={[x, -HALF - 0.07, z + 0.55]}><cylinderGeometry args={[0.09, 0.11, 0.14, 16]} /><Metal color="#0C0E13" /></mesh>)}
       {/* front frame with the round door opening */}
-      <mesh geometry={frame}><Metal color="#232C63" /></mesh>
+      <mesh geometry={frame}><Metal color="#2A303B" /></mesh>
       <mesh position={[0, 0, 0.15]}><torusGeometry args={[DOOR_R + 0.06, 0.03, 12, 64]} /><Metal color="#94A3B8" rough={0.2} /></mesh>
       <mesh position={[0, HALF - 0.14, 0.18]}><sphereGeometry args={[0.055, 16, 16]} /><Glow color={color} intensity={1.8} /></mesh>
       {/* inside: the deposit, lit in the status colour */}
@@ -210,7 +161,7 @@ export function VaultModel({ color, locked, held, animate = true }: { color: str
       {[0.38, -0.38].map((y) => <mesh key={y} position={[-DOOR_R - 0.06, y, 0.2]}><cylinderGeometry args={[0.05, 0.05, 0.2, 14]} /><Metal color="#94A3B8" rough={0.2} /></mesh>)}
       <group ref={door} position={[-DOOR_R - 0.04, 0, 0.2]}>
         <group position={[DOOR_R + 0.04, 0, 0]}>
-          <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[DOOR_R, DOOR_R, 0.15, 56]} /><Metal color="#141C45" /></mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[DOOR_R, DOOR_R, 0.15, 56]} /><Metal color="#181C24" /></mesh>
           <mesh position={[0, 0, 0.076]}><torusGeometry args={[DOOR_R - 0.04, 0.03, 12, 64]} /><Metal color="#94A3B8" rough={0.2} /></mesh>
           {Array.from({ length: 10 }).map((_, i) => { const a = (i / 10) * Math.PI * 2; return <mesh key={i} position={[Math.cos(a) * 0.47, Math.sin(a) * 0.47, 0.08]}><sphereGeometry args={[0.028, 10, 10]} /><Metal color="#CBD5E1" rough={0.2} /></mesh>; })}
           <group ref={wheel} position={[0, 0, 0.13]}>
@@ -251,9 +202,9 @@ export function ShieldModel({ color, kind, emblem, simple = false, animate = tru
   );
   return (
     <group>
-      <mesh geometry={rim} position={[0, 0, -0.2]}><Metal color={simple ? "#334155" : "#2A3470"} rough={0.25} /></mesh>
+      <mesh geometry={rim} position={[0, 0, -0.2]}><Metal color={simple ? "#3A4352" : "#343B48"} rough={0.25} /></mesh>
       <mesh geometry={face} position={[0, 0, -0.02]}>
-        {simple ? <Tint color={color} /> : <MeshTransmissionMaterial samples={3} resolution={256} thickness={0.5} roughness={0.1} chromaticAberration={0.15} color="#DDE3FF" attenuationColor={color} attenuationDistance={1.1} background={new THREE.Color("#312E81")} />}
+        {simple ? <Tint color={color} /> : <MeshTransmissionMaterial samples={3} resolution={256} thickness={0.5} roughness={0.1} chromaticAberration={0.15} color="#DDE3FF" attenuationColor={color} attenuationDistance={1.1} background={new THREE.Color("#10141C")} />}
       </mesh>
       <group position={[0, -0.02, 0.26]}>
         {kind === "verified" && <>{bar(0.3, [-0.24, -0.14, 0], 0.78)}{bar(0.68, [0.14, 0.04, 0], -0.72)}</>}

@@ -1,0 +1,15 @@
+<section id="proof" data-transition="fade">
+<p class="eyebrow">Proof · tests run on 28 November 2026</p>
+<h2>Tested end to end, failures included</h2>
+<div class="cards c3">
+<div class="card hot in" style="--i:1"><p class="big">112</p><h3>backend tests passed</h3><p class="body">API, security, chain sync and the real compiled contracts on an in-process EVM. 3 skipped: they need PostgreSQL or Redis.</p></div>
+<div class="card hot in" style="--i:2"><p class="big violet">20</p><h3>browser tests passed</h3><p class="body">Playwright drives the real UI against the real backend on the simulated chain: full lifecycle, streams, disputes, accessibility.</p></div>
+<div class="card hot in" style="--i:3"><p class="big green">8</p><h3>frontend unit tests passed</h3><p class="body">Plus a clean type check and production build.</p></div>
+</div>
+<div class="rows in" style="--i:4">
+<div class="row"><p class="k">FAILURE PATHS</p><p class="v2">Rejected deliverable, refund window, dispute and admin resolution, reentrancy with a malicious payee, replayed signatures, reorgs, chain outage, no WebGL.</p></div>
+<div class="row"><p class="k">NOT YET RUN</p><p class="v2">Nothing on Avalanche Fuji itself, no real wallet extension, no independent audit.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>These are the numbers from the final run before this deck was made: 112 backend tests passed with 3 skipped because they need PostgreSQL or Redis, 20 browser end-to-end tests passed, 8 frontend unit tests passed. The suites cover the failure paths, not only the happy path. And we list what has not been run: nothing has been deployed to Fuji, and no real wallet extension or external audit yet.</aside>
+</section>

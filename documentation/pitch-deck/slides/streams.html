@@ -1,0 +1,14 @@
+<section id="streams" class="alt" data-transition="fade">
+<p class="eyebrow">Feature · payment streams</p>
+<h2>Metered pay, settled in checkpoints</h2>
+<div class="split">
+<div class="words">
+<div class="point in" style="--i:1"><h3>Off-chain accounting</h3><p class="body">Usage lands in an append-only ledger. Each event is idempotent and checked against a hard authorized limit.</p></div>
+<div class="point in" style="--i:2"><h3>On-chain settlement</h3><p class="body">One cumulative checkpoint pays the provider from escrow. The contract rejects duplicates and over-limit totals.</p></div>
+<div class="point in" style="--i:3"><h3>Pause, resume, stop</h3><p class="body">Stopping does a final checkpoint. Unused escrow goes back to the payer.</p></div>
+</div>
+<img class="shot in" style="--i:2; width:940px; height:588px; object-fit:contain; background:#070A18" src="../screenshots/streams.png" alt="Payment Streams page listing streams with their rate, authorized limit, consumed, remaining and settled amounts and status">
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Metered work, such as compute billed per second, is accounted off-chain and settled on-chain in checkpoints. The stream page always shows the two side by side so nobody confuses consumed with settled. The contract enforces the limit and the checkpoint order, so the off-chain ledger cannot overpay.</aside>
+</section>

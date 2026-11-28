@@ -1,0 +1,14 @@
+<section id="tech" data-transition="fade">
+<p class="eyebrow">Tech · features</p>
+<h2>Rules live in code, not in the UI</h2>
+<div class="cards c3 tight">
+<div class="card in" style="--i:1"><p class="tag">CONTRACTS</p><h3>Funds move in 5 calls</h3><p class="body">The operator key drives state but can only pay the two wallets written into the escrow.</p></div>
+<div class="card in" style="--i:2"><p class="tag">LEDGER</p><h3>Money is never a float</h3><p class="body">Exact integers in storage. The usage ledger is append-only, row-locked and idempotent.</p></div>
+<div class="card in" style="--i:3"><p class="tag">CHAIN SYNC</p><h3>Submitted ≠ confirmed</h3><p class="body">State changes only on confirmed events. Duplicates are ignored, reorged events dropped.</p></div>
+<div class="card in" style="--i:4"><p class="tag">IDENTITY</p><h3>Signed and hashed</h3><p class="body">Wallets are proven by a signed challenge. Agent API keys are shown once, stored as hashes.</p></div>
+<div class="card in" style="--i:5"><p class="tag">POLICY</p><h3>Agents are untrusted</h3><p class="body">Spending limits, allowed categories, rate limiting, idempotency keys and a full audit log.</p></div>
+<div class="card in" style="--i:6"><p class="tag">REALTIME</p><h3>One live socket</h3><p class="body">Events go out only after the commit, only to that resource’s parties, plus signed webhooks.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>The frontend is never a source of truth. These six rules are enforced in the contracts and the backend and each is covered by tests: unauthorized release, reentrancy with a malicious payee, duplicate settlement, overspending, replayed signatures, reorgs, access between developers.</aside>
+</section>

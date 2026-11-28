@@ -1,0 +1,15 @@
+<section id="optimization" class="alt" data-transition="fade">
+<p class="eyebrow">Optimization</p>
+<h2>Fewer transactions, lighter frames</h2>
+<div class="cards c3">
+<div class="card hot in" style="--i:1"><p class="big">1</p><h3>checkpoint per settlement</h3><p class="body">One cumulative checkpoint settles every metered event since the last one.</p></div>
+<div class="card hot in" style="--i:2"><p class="big violet">0</p><h3>extra render passes</h3><p class="body">The hero glass is a clear material, not a transmission pass. Bolts and ticks are instanced.</p></div>
+<div class="card hot in" style="--i:3"><p class="big green">0</p><h3>mesh files downloaded</h3><p class="body">Core, vault, shield and agent models are generated in code. Assets: one HDRI, two texture maps.</p></div>
+</div>
+<div class="rows in" style="--i:4">
+<div class="row"><p class="k">3D LOADING</p><p class="v2">Lazy-loaded, rendered only while on screen, adaptive quality with a static fallback.</p></div>
+<div class="row"><p class="k">DATA PATH</p><p class="v2">Integer amounts, idempotent ledger writes, deduplicated event sync, WebSocket updates instead of polling.</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>Two kinds of optimization. On-chain: metering happens off-chain, so cost is per settlement, not per usage event. In the browser: the 3D is cheap by design. No transmission pass on the hero, procedural geometry with instancing, lazy loading, visibility gating and automatic fallback. We have not measured frame rate across real GPUs, so we do not quote a number.</aside>
+</section>

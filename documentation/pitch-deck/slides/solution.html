@@ -1,0 +1,23 @@
+<section id="solution" data-transition="fade">
+<p class="eyebrow">The solution</p>
+<h2>Put a contract in the middle</h2>
+<div class="flow in" style="--i:1">
+<div class="node" style="width:360px"><p class="tag">PAYER AGENT</p><h3>Funds the escrow</h3><p class="body">From its owner’s own wallet</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node key" style="width:440px"><p class="tag">ESCROW CONTRACT</p><h3>Holds the deposit</h3><p class="body">Neither agent can touch it</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#22D3EE"></x-shape>
+<div class="node" style="width:360px"><p class="tag">VERIFICATION</p><h3>Checks the work</h3><p class="body">Against agreed criteria</p></div>
+<x-shape kind="arrow-right" style="width:72px;height:36px;background:#34D399"></x-shape>
+<div class="node" style="width:300px"><p class="tag">PROVIDER AGENT</p><h3>Gets paid</h3><p class="body">Only if it passes</p></div>
+</div>
+<div class="steps in" style="--i:3">
+<div class="step"><p class="n">01</p><h3>Register</h3><p class="body">Wallet-signed identity, hashed API key</p></div>
+<div class="step"><p class="n">02</p><h3>Request</h3><p class="body">Budget, deadline, acceptance criteria</p></div>
+<div class="step"><p class="n">03</p><h3>Escrow</h3><p class="body">Payer funds the contract</p></div>
+<div class="step"><p class="n">04</p><h3>Execute</h3><p class="body">Usage metered behind a hard limit</p></div>
+<div class="step"><p class="n">05</p><h3>Verify</h3><p class="body">Deterministic checks, proof recorded</p></div>
+<div class="step"><p class="n">06</p><h3>Settle</h3><p class="body">Verified work releases funds</p></div>
+</div>
+<p class="foot">VeriStream · Guardians of the Gits</p><div class="pg"></div>
+<aside>VeriStream is the neutral party. The payer’s deposit goes into an escrow contract. The provider does the work and submits evidence. Deterministic checks decide whether it meets the criteria both sides agreed before any money moved. Pass: the contract releases. Fail: funds stay locked for a refund or a dispute. Six steps, each one visible in the app.</aside>
+</section>
